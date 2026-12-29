@@ -15,6 +15,9 @@ auth="$gateway/party-authentication/v1"
 orgs="$gateway/party-reference-data-directory/v1"
 assets="$gateway/it-asset-registry/v1"
 windows="$gateway/it-operation-window/v1"
+incidents="$gateway/it-incident-management/v1"
+catalog_direct="${CATALOG_URL:-http://localhost:8093}/ci-type-catalog/v1"
+hash_direct="${HASH_URL:-http://localhost:8080}/hash-token-registry/v1"
 federation="$gateway/identity-federation/v1"
 password='A-genuinely-long-passphrase-1'
 checks=0
@@ -56,6 +59,8 @@ check_equal() {
 
 # A refusal must come from the rule under test, not from another 403 (the kit answers ERR-AUTH-00403 for a method the role may not use).
 check_refused() { check_equal "$1" "403 $2" "$status $(json "['error_code']" <<<"$body")"; }
+
+check_refused_token() { check_equal "$1" '401 ERR-AUTH-00401' "$status $(json "['error_code']" <<<"$body")"; }
 
 bearer() { echo "Authorization: Bearer $1"; }
 service_token() { status=$(curl -sS --max-time 20 -o "$tmp/body" -w '%{http_code}' --data-urlencode "client_id=$1" --data-urlencode "client_secret=$2" "$issuer/token/service"); body=$(cat "$tmp/body"); }
@@ -106,7 +111,7 @@ new_user() {
 new_user ADMIN;     admin_id=$user_id; admin=$access
 new_user VIEWER;    viewer_id=$user_id; viewer=$access
 new_user OPERATOR;  operator_id=$user_id; operator_email=$user_email; operator=$access; operator_refresh=$refresh
-new_user REQUESTER; requester=$access
+new_user REQUESTER; requester_id=$user_id; requester_email=$user_email; requester=$access
 
 echo '== 3. Tenant, executor and role are what the token says'
 req GET "$assets/retrieve" '' "$(bearer "$admin")"
@@ -126,7 +131,7 @@ a_user() { echo "{\"fullName\":\"Someone\",\"email\":\"someone.$(uuid | cut -c1-
 req POST "$auth/initiate" "$(a_user)" "$(bearer "$operator")"
 check_refused 'an operator does not create users' ERR-USR-00403
 req POST "$auth/initiate" "$(a_user)" "$(bearer "$requester")"
-check_refused 'a requester does not create users' ERR-USR-00403
+check_refused 'a requester does not create users' ERR-AUTH-00403
 req PUT "$auth/$operator_id/update" '{"fullName":"Test OPERATOR","role":"ADMIN"}' "$(bearer "$operator")"
 check_refused 'an operator does not change a role, their own included' ERR-USR-00403
 req PUT "$auth/$operator_id/update" '{"fullName":"Test OPERATOR","role":"ADMIN"}' "$(bearer "$operator")" 'X-Role: ADMIN'
@@ -153,10 +158,12 @@ check_equal 'the user is what the administrator decided' 'OPERATOR SUSPENDED' "$
 
 echo '== 5. Only an administrator manages identity providers and links (identity-federation ADR-035)'
 provider='{"issuer":"https://login.example.com","clientId":"thinklab","clientSecretRef":"OIDC_SECRET","autoProvision":false}'
-for caller in operator requester service; do
+for caller in operator service; do
   req POST "$federation/initiate" "$provider" "$(bearer "${!caller}")" "$tenant"
   check_refused "the $caller does not register a provider" ERR-FED-00403
 done
+req POST "$federation/initiate" "$provider" "$(bearer "$requester")" "$tenant"
+check_refused 'a requester does not reach the providers' ERR-AUTH-00403
 req GET "$federation/retrieve" '' "$(bearer "$viewer")"
 check_refused 'a viewer does not read the provider' ERR-FED-00403
 req GET "$federation_direct/link/retrieve" '' "$(bearer "$operator")" 'X-Role: ADMIN'
@@ -220,7 +227,44 @@ check_status 'an operator does not override it (403)' 403
 req POST "$windows/initiate" "$(window 'Emergency fix' DEPLOYMENT 41 42 "$override")" "$(bearer "$admin")"
 check_status 'an administrator does (201)' 201
 
-echo '== 9. The rate limit (docker-compose.secured.yml sets a burst of 5)'
+echo '== 9. A service answers another one only with a token (kit ADR-010)'
+# Every creation above already went through the hash token registry, and every asset through the CI type catalog, both of them secured.
+req POST "$hash_direct/initiate" '{}' "$tenant" 'X-Executor: someone'
+check_refused_token 'the hash token registry refuses a call without a token'
+req GET "$catalog_direct/retrieve" '' "$tenant"
+check_refused_token 'so does the CI type catalog'
+req POST "$assets/initiate" "{\"name\":\"srv-02\",\"category\":\"SERVER\",\"serialNumber\":\"SN-$(uuid | cut -c1-8)\"}" "$(bearer "$operator")"
+check_status 'an asset is created all the same: its registry presents a token of its own to both' 201
+
+echo '== 10. A requester reaches their own tickets, and nothing that is not listed (kit ADR-011)'
+incident='{"title":"My laptop will not boot","description":"Black screen","impact":"LOW","urgency":"MEDIUM"}'
+req POST "$incidents/initiate" "$incident" "$(bearer "$requester")"
+check_status 'a requester files an incident' 201
+incident_id=$(json "['id']" <<<"$body")
+req GET "$incidents/$incident_id/retrieve" '' "$(bearer "$requester")"
+check_status 'and reads it' 200
+req POST "$incidents/$incident_id/comment/initiate" '{"text":"It also beeps twice"}' "$(bearer "$requester")"
+check_status 'and comments on it' 201
+req PUT "$incidents/$incident_id/control/acknowledge" '' "$(bearer "$requester")"
+check_refused 'a requester does not acknowledge it' ERR-AUTH-00403
+req GET "$assets/retrieve" '' "$(bearer "$requester")"
+check_refused 'nor lists the assets' ERR-AUTH-00403
+req GET "$windows/retrieve" '' "$(bearer "$requester")"
+check_refused 'nor the operation windows' ERR-AUTH-00403
+req PUT "$incidents/$incident_id/control/acknowledge" '' "$(bearer "$operator")"
+check_status 'an operator acknowledges it' 204
+req PUT "$auth/$operator_id/credential/update" "{\"password\":\"$password\"}" "$(bearer "$requester")"
+check_refused "a requester does not change someone else's password" ERR-USR-00403
+req PUT "$auth/$requester_id/credential/update" "{\"password\":\"$password-2\"}" "$(bearer "$requester")"
+check_status 'but changes their own' 204
+password="$password-2" sign_in "$requester_email"
+check_status 'and signs in with it' 200
+
+echo '== 11. One format for every error (kit ADR-007)'
+req GET "$assets/there-is-nothing-here" '' "$(bearer "$admin")"
+check_equal 'an address that does not exist has a code and a trace' '404 ERR-HTTP-00404 True' "$status $(json "['error_code']" <<<"$body") $(json "['trace_id'] != ''" <<<"$body")"
+
+echo '== 12. The rate limit (docker-compose.secured.yml sets a burst of 5)'
 limited=$(seq 60 | xargs -P 30 -I{} curl -s --max-time 20 -o /dev/null -w '%{http_code}\n' -H "$(bearer "$admin")" "$assets/retrieve" | grep -c '^429$')
 check_equal 'thirty calls at a time are limited' yes "$( ((limited > 0)) && echo yes || echo no)"
 

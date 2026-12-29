@@ -300,9 +300,10 @@ jobs:
             echo "$name=$value" >> "$GITHUB_ENV"
           done
           timeout -k 10 330 docker compose -f docker-compose.yml -f docker-compose.secured.yml up -d --no-deps --no-build --force-recreate --wait --wait-timeout 300 \
-            party-authentication party-reference-data-directory it-asset-registry it-operation-window identity-federation gateway
+            party-authentication hash-token-registry party-reference-data-directory ci-type-catalog it-asset-registry it-operation-window identity-federation \
+            it-incident-management gateway
 
-      - name: Secured smoke (real tokens, who administers users and identity providers, refresh reuse, revocation, change freeze override, rate limit)
+      - name: Secured smoke (real tokens, who administers users and identity providers, refresh reuse, revocation, change freeze override, calls between services, what a requester reaches, rate limit)
         timeout-minutes: 5
         run: thinklab-platform/scripts/e2e/secured-smoke.sh
 
