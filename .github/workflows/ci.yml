@@ -45,6 +45,24 @@ jobs:
             done
           done
           [ "$missing" -eq 0 ]
+      # The gateway answers 404 for a registry that the edition leaves out, and the web app hides it. With no edition every route is there.
+      - name: The gateway of an edition has routes only to the registries that the edition starts, on both shells
+        run: |
+          registries="it-backup-registry it-dr-registry it-patch-registry it-capacity-registry it-cloud-inventory it-vendor-registry it-license-registry it-procurement"
+          check() { # NAME EXPECTED CONFIG
+            local actual; actual=$(python3 -c '
+          import sys, yaml
+          env = yaml.safe_load(open(sys.argv[1]))["services"]["gateway"]["environment"]
+          print(" ".join(r for r in sys.argv[2:] if env["GATEWAY_%s_URL" % r.upper().replace("-", "_")].strip()))' "$3" $registries)
+            echo "$1: $actual"
+            [ "$actual" = "$2" ] || { echo "::error::$1 should have routes to: $2"; exit 1; }
+          }
+          docker compose -f docker-compose.yml config > full.yml && check "no edition" "$registries" full.yml
+          for edition in homelab team enterprise; do
+            started=$(for registry in $registries; do scripts/stack/edition.sh "$edition" services | grep -x "$registry"; done | xargs)
+            scripts/stack/edition.sh "$edition" config > bash.yml && check "$edition (bash)" "$started" bash.yml
+            pwsh -File scripts/stack/edition.ps1 "$edition" config > pwsh.yml && check "$edition (PowerShell)" "$started" pwsh.yml
+          done
       - name: An edition turns an unknown command, and an unknown edition, away
         run: |
           set +e

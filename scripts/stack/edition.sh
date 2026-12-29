@@ -4,6 +4,7 @@
 #   scripts/stack/edition.sh <homelab|team|enterprise> up          # starts only that edition (the images must be built: scripts/stack/build.sh)
 #   scripts/stack/edition.sh <edition> down                        # stops them
 #   scripts/stack/edition.sh <edition> footprint                   # memory of the running containers of this project; exits 1 over the budget
+#   scripts/stack/edition.sh <edition> config                      # the compose file as that edition reads it
 #   scripts/stack/edition.sh <edition> services                    # the services of the set, one per line (the CI checks that each is defined in docker-compose.yml)
 #
 # Each edition contains the one before it:
@@ -12,7 +13,8 @@
 #               knowledge base), the topology graph and the type catalog, notifications, and the backup, patch, DR, vendor and licence registries.
 #   enterprise  everything the compose file starts: also the audit ledger and its anchor store, plans and subscriptions, consumables, single sign-on,
 #               the Jira and ServiceNow connector, IPAM and cloud costs.
-# A route of a service that is not started answers 502 from the gateway; nothing else depends on the missing services. Environment:
+# The gateway of an edition has no route to a registry of promises that the edition does not start: it answers 404, so the screen of what is broken leaves
+# that registry out instead of saying that it does not answer. Any other service that is not started answers 502; nothing else depends on it. Environment:
 #   THINKLAB_JAVA_OPTS               the JVM options of every service (default below: a 160 MiB heap for homelab, 192 MiB for team, the compose default of 256 MiB for enterprise)
 #   THINKLAB_GATEWAY_JAVA_OPTS       the same for the gateway, which is not capped outside these editions (default below: 256 MiB)
 #   THINKLAB_FOOTPRINT_BUDGET_MIB    what `footprint` allows in total (default per edition: 2816, 7168 and 10240 MiB, about a fifth above what was measured idle: 2.3, 5.7 and 8.4 GiB)
@@ -33,15 +35,21 @@ case "$edition" in
   homelab) services=("${homelab[@]}"); heap="-Xmx160m"; budget_default=2816 ;;
   team) services=("${team[@]}"); heap="-Xmx192m"; budget_default=7168 ;;
   enterprise) services=("${enterprise[@]}"); heap="-Xmx256m"; budget_default=10240 ;;
-  *) echo "usage: $0 <homelab|team|enterprise> up|down|footprint|services" >&2; exit 2 ;;
+  *) echo "usage: $0 <homelab|team|enterprise> up|down|footprint|config|services" >&2; exit 2 ;;
 esac
 export THINKLAB_JAVA_OPTS="${THINKLAB_JAVA_OPTS:-$heap -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1}"
 export THINKLAB_GATEWAY_JAVA_OPTS="${THINKLAB_GATEWAY_JAVA_OPTS:--Xmx256m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1}"
 budget="${THINKLAB_FOOTPRINT_BUDGET_MIB:-$budget_default}"
 
+# A blank address is no route (RouteTable of the gateway). It is a space and not nothing, which compose would replace with the address of the full stack.
+for registry in it-backup-registry it-dr-registry it-patch-registry it-capacity-registry it-cloud-inventory it-vendor-registry it-license-registry it-procurement; do
+  [[ " ${services[*]} " == *" $registry "* ]] || export "GATEWAY_$(tr 'a-z-' 'A-Z_' <<<"$registry")_URL= "
+done
+
 case "$command" in
   up) docker compose run --rm --no-deps tools && docker compose up -d --no-build "${services[@]}" ;;   # tools fills the volume the healthchecks run from (one-shot, not in the lists: footprint counts running containers)
   down) docker compose stop "${services[@]}" ;;
+  config) docker compose config ;;
   services) printf '%s\n' "${services[@]}" ;;
   footprint)
     ids=$(docker compose ps -q "${services[@]}")
@@ -61,5 +69,5 @@ budget=float(sys.argv[1])
 print("%8.1f MiB  total in %d containers (budget %.0f MiB)" % (total,len(rows),budget))
 sys.exit(0 if total<=budget else 1)' "$budget"
     ;;
-  *) echo "usage: $0 $edition up|down|footprint|services" >&2; exit 2 ;;
+  *) echo "usage: $0 $edition up|down|footprint|config|services" >&2; exit 2 ;;
 esac

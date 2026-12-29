@@ -106,7 +106,7 @@ For Kubernetes (no manifests live here): `livenessProbe` is `GET /health/livenes
 ### Editions and their memory
 
 `scripts/stack/edition.sh <homelab|team|enterprise> up|down|footprint|services` (`edition.ps1`) starts only the services of an edition, each containing the one before it
-(`homelab.sh` and `homelab.ps1` are `edition homelab`); the images must already be built. A route of a service that is not started answers 502.
+(`homelab.sh` and `homelab.ps1` are `edition homelab`); the images must already be built. A route of a service that is not started answers 502, or 404 for a registry of promises, which the web app then leaves out of what is broken.
 
 | Edition | Services | Heap per service | Measured idle | Budget `footprint` allows |
 |---|---|---|---|---|

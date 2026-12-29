@@ -6,6 +6,7 @@
     .\edition.ps1 homelab|team|enterprise up          starts only that edition (the images must be built: build.ps1)
     .\edition.ps1 <edition> down                      stops them
     .\edition.ps1 <edition> footprint                 memory of the running containers of this project; exits 1 over the budget
+    .\edition.ps1 <edition> config                    the compose file as that edition reads it
     .\edition.ps1 <edition> services                  the services of the set, one per line
 
   Each edition contains the one before it. Environment: THINKLAB_JAVA_OPTS, THINKLAB_GATEWAY_JAVA_OPTS, THINKLAB_FOOTPRINT_BUDGET_MIB (default per edition:
@@ -13,7 +14,7 @@
 #>
 param(
     [Parameter(Mandatory)][ValidateSet('homelab', 'team', 'enterprise')][string]$Edition,
-    [Parameter(Mandatory)][ValidateSet('up', 'down', 'footprint', 'services')][string]$Command
+    [Parameter(Mandatory)][ValidateSet('up', 'down', 'footprint', 'config', 'services')][string]$Command
 )
 
 $ErrorActionPreference = 'Stop'
@@ -35,9 +36,15 @@ if (-not $env:THINKLAB_JAVA_OPTS) { $env:THINKLAB_JAVA_OPTS = "$heap -Xss512k -X
 if (-not $env:THINKLAB_GATEWAY_JAVA_OPTS) { $env:THINKLAB_GATEWAY_JAVA_OPTS = '-Xmx256m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1' }
 $budget = if ($env:THINKLAB_FOOTPRINT_BUDGET_MIB) { [double]$env:THINKLAB_FOOTPRINT_BUDGET_MIB } else { [double]$budgetDefault }
 
+# No route to a registry of promises that this edition does not start (see edition.sh). A space, because an empty value would remove the variable.
+foreach ($registry in 'it-backup-registry', 'it-dr-registry', 'it-patch-registry', 'it-capacity-registry', 'it-cloud-inventory', 'it-vendor-registry', 'it-license-registry', 'it-procurement') {
+    if ($services -notcontains $registry) { Set-Item "env:GATEWAY_$($registry.ToUpper().Replace('-', '_'))_URL" ' ' }
+}
+
 switch ($Command) {
     'up' { docker compose run --rm --no-deps tools; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; docker compose up -d --no-build @services; exit $LASTEXITCODE }   # tools fills the volume the healthchecks run from (one-shot, not in the lists: footprint counts running containers)
     'down' { docker compose stop @services; exit $LASTEXITCODE }
+    'config' { docker compose config; exit $LASTEXITCODE }
     'services' { $services; exit 0 }
     'footprint' {
         $ids = @(docker compose ps -q @services | Where-Object { $_ })
