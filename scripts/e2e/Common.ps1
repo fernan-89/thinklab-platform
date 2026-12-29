@@ -87,12 +87,12 @@ $script:Services = @(
     [pscustomobject]@{ Name = 'micronaut-ci-type-catalog-service';                 Port = 8093; Db = 'thinklab_ci_type_catalog_db' }
 )
 
-function Get-Java21 {
+function Get-Java25 {
     $candidates = Get-ChildItem "$env:USERPROFILE\.jdks" -Directory -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -match '21' } | Sort-Object Name -Descending
+        Where-Object { $_.Name -match '25' } | Sort-Object Name -Descending
     foreach ($c in $candidates) { $j = Join-Path $c.FullName 'bin\java.exe'; if (Test-Path $j) { return $j } }
     if ($env:JAVA_HOME -and (Test-Path "$env:JAVA_HOME\bin\java.exe")) { return "$env:JAVA_HOME\bin\java.exe" }
-    throw 'No JDK 21 found (looked in ~/.jdks and JAVA_HOME).'
+    throw 'No JDK 25 found (looked in ~/.jdks and JAVA_HOME).'
 }
 
 function Wait-Http($url, $timeoutSeconds = 120) {
