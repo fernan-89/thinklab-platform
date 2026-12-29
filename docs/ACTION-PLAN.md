@@ -35,8 +35,9 @@ Base: reavaliação do que foi feito, do que falta e das duas inspirações do p
 - Hoje há 10 cópias dos mesmos 5 arquivos (`GlobalExceptionHandler`, `ValidationExceptionHandler`, `HashServiceAdapter`, `BusinessException`, `ClockConfig`) e cada registro é um fork de cerca de 2.300 linhas + 1.800 de teste.
 - Mover para o `micronaut-thinklab-service-kit` (com 100% de cobertura lá), atualizar o gerador de serviços, migrar os serviços um por PR (mecânico). Tam.: G.
 - **Pronto quando:** um registro novo nasce do gerador com só o domínio, e uma correção transversal é feita num lugar só.
-- **Feito, menos o gerador (2026-12-29):** os cinco arquivos vivem no kit 0.7.0 (ADR-006 do kit), com 100% de linhas e ramos, e os 36 serviços usam o kit, um PR cada; nenhum tem mais cópia própria. O CI da master dos 36 e o e2e da plataforma ficaram verdes depois do último merge. Na mesma versão, o erro 500 deixou de mostrar o que falhou por dentro e toda resposta de erro do kit traz `trace_id`, que leva à causa no log.
-- **Em aberto neste item:** o gerador de serviços. Ele não está em nenhum repositório; decidido (2026-12-29) deixar para depois do kit 0.8.0, que ainda muda o que ele geraria.
+- **Feito (2026-12-29):** os cinco arquivos vivem no kit 0.7.0 (ADR-006 do kit), com 100% de linhas e ramos, e os 36 serviços usam o kit, um PR cada; nenhum tem mais cópia própria. O CI da master dos 36 e o e2e da plataforma ficaram verdes depois do último merge. Na mesma versão, o erro 500 deixou de mostrar o que falhou por dentro e toda resposta de erro do kit traz `trace_id`, que leva à causa no log.
+- **O gerador (2026-12-29, ADR-017 do kit):** `scripts/new-service.sh` do kit cria o serviço a partir de `service-template/`, com um cadastro de exemplo completo e os testes, e faz a ligação no compose, nos scripts, no e2e, no gateway e no login. O CI do kit cria e testa um serviço a cada PR; um serviço gerado subiu com os outros 36 e passou no e2e, também com a segurança ligada. O domínio é escrito trocando o exemplo. `scripts/raise-kit.sh` sobe a versão do kit nos serviços que existem. Os dois foram testados no Linux, não no Windows.
+- **Fora deste item, ainda repetido:** 30 serviços criam os índices do MongoDB com código próprio, em vez do que o kit tem desde a 0.8.0.
 
 **1.3 Tela genérica de promessas e de registro no web** (usa o contrato de 1.1)
 - Uma tela de "o que está quebrado" para todos os registros, e telas de registro guiadas por configuração onde são só lista e detalhe. Tam.: M.
@@ -89,7 +90,7 @@ Segurança ligada por padrão; implantação em Kubernetes (Helm); observabilida
 
 ## Decisões que preciso de você
 
-1. ~~Aprovar a Fase 1~~ — **o contrato de promessas foi aprovado (2026-10-20)**; a extração para o kit (1.2) foi aprovada e feita (2026-12-29), menos o gerador de serviços, que fica para depois do kit 0.8.0.
+1. ~~Aprovar a Fase 1~~ — **o contrato de promessas foi aprovado (2026-10-20)**; a extração para o kit (1.2) foi aprovada e feita (2026-12-29), com o gerador de serviços.
 2. ~~Linguagem única de smoke~~ — decidido: bash.
 3. Qual da Fase 3 vem primeiro, e as perguntas de desenho de cada uma quando chegar a vez.
 4. Se a auditoria de corridas (0.5) achar algo grave, corrigir antes de seguir? (a minha recomendação é sim).
