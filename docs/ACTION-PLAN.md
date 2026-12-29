@@ -29,11 +29,14 @@ Base: reavaliação do que foi feito, do que falta e das duas inspirações do p
 - Migração **estrangulada**, um registro por PR (P cada): backup, patch, capacidade, fornecedores, licenças, DR, inventário, compras. As fontes antigas continuam funcionando até o último migrar; só então saem os adaptadores específicos.
 - **Pronto quando:** registrar uma fonte nova de alerta não exige uma linha de código no alerting; o smoke de promessas passa sem mudança; a regra "ler também o que se recuperou" (`changedWithinDays`) vale para todas de uma vez.
 - Tam.: G no total (ADR + contrato no kit M; alerting genérico M; 8 migrações P).
+- **Feito (2026-10-20):** os oito registros respondem à rota do contrato (`docs/adr/001-the-promises-contract.md`), o alerting lê todos por um adaptador só e os oito clientes específicos saíram (ADR-044 do alerting). `promises-contract-smoke.sh` e `promises-alerting-smoke.sh` rodam no e2e, verdes em 2026-12-29. Dois pontos ficaram diferentes do que está acima: uma fonte nova pede a entrada de configuração **e uma linha** na lista de fontes do domínio (`AlertRule.Source`), por ser vocabulário da API; e o contrato não está no kit, cada registro implementa a própria rota.
 
 **1.2 Extrair o boilerplate para o kit**
 - Hoje há 10 cópias dos mesmos 5 arquivos (`GlobalExceptionHandler`, `ValidationExceptionHandler`, `HashServiceAdapter`, `BusinessException`, `ClockConfig`) e cada registro é um fork de cerca de 2.300 linhas + 1.800 de teste.
 - Mover para o `micronaut-thinklab-service-kit` (com 100% de cobertura lá), atualizar o gerador de serviços, migrar os serviços um por PR (mecânico). Tam.: G.
 - **Pronto quando:** um registro novo nasce do gerador com só o domínio, e uma correção transversal é feita num lugar só.
+- **Feito, menos o gerador (2026-12-29):** os cinco arquivos vivem no kit 0.7.0 (ADR-006 do kit), com 100% de linhas e ramos, e os 36 serviços usam o kit, um PR cada; nenhum tem mais cópia própria. O CI da master dos 36 e o e2e da plataforma ficaram verdes depois do último merge. Na mesma versão, o erro 500 deixou de mostrar o que falhou por dentro e toda resposta de erro do kit traz `trace_id`, que leva à causa no log.
+- **Em aberto neste item:** o gerador de serviços. Ele não está em nenhum repositório; decidido (2026-12-29) deixar para depois do kit 0.8.0, que ainda muda o que ele geraria.
 
 **1.3 Tela genérica de promessas e de registro no web** (usa o contrato de 1.1)
 - Uma tela de "o que está quebrado" para todos os registros, e telas de registro guiadas por configuração onde são só lista e detalhe. Tam.: M.
@@ -86,7 +89,7 @@ Segurança ligada por padrão; implantação em Kubernetes (Helm); observabilida
 
 ## Decisões que preciso de você
 
-1. ~~Aprovar a Fase 1~~ — **o contrato de promessas foi aprovado (2026-10-20)**; a extração para o kit (1.2) segue pendente de aprovação própria.
+1. ~~Aprovar a Fase 1~~ — **o contrato de promessas foi aprovado (2026-10-20)**; a extração para o kit (1.2) foi aprovada e feita (2026-12-29), menos o gerador de serviços, que fica para depois do kit 0.8.0.
 2. ~~Linguagem única de smoke~~ — decidido: bash.
 3. Qual da Fase 3 vem primeiro, e as perguntas de desenho de cada uma quando chegar a vez.
 4. Se a auditoria de corridas (0.5) achar algo grave, corrigir antes de seguir? (a minha recomendação é sim).
