@@ -11,7 +11,7 @@ param([switch]$Build)
 . (Join-Path $PSScriptRoot 'Common.ps1')
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force $RunDir, "$Tools\data\db", "$Tools\data\nats" | Out-Null
-$java = Get-Java21
+$java = Get-Java25
 $pids = @{}
 
 if (-not (Get-Process mongod -ErrorAction SilentlyContinue)) {

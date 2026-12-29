@@ -151,6 +151,7 @@ The images package each service's `installDist` output, so nothing is compiled i
 credential reaches an image. The build needs `micronaut-thinklab-service-kit` from GitHub Packages: export
 `GITHUB_ACTOR` and `GITHUB_TOKEN` (a token with `read:packages`), or publish the kit to your local
 Maven repository first (`./gradlew publishToMavenLocal` in `micronaut-thinklab-service-kit`).
+The build runs on a JDK 25 (`JAVA_HOME`, for Gradle itself too); the containers bring their own Java.
 
 `docker compose down -v` stops everything and drops the data volumes.
 

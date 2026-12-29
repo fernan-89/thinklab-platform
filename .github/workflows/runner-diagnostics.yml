@@ -78,7 +78,7 @@ jobs:
           docker network create probe-net >/dev/null
           timeout -k 5 120 docker run -d --name probe-web --network probe-net nginx:1.27-alpine >/dev/null || echo "COULD NOT START NGINX"
           sleep 4
-          image=gcr.io/distroless/java21-debian12:nonroot
+          image=gcr.io/distroless/java25-debian13:nonroot
           # GitHub runs this with `bash -e`: a probe that fails (which is what a 404 must do) would end the step before the code is printed, so the code is captured.
           probe() { rc=0; timeout -k 5 90 docker run --rm --network probe-net -v tools:/tools:ro --entrypoint /tools/busybox "$image" wget -q -O /dev/null -T 3 "$1" || rc=$?; echo "  exit=$rc"; }
           echo "who runs it:"; timeout -k 5 90 docker run --rm -v tools:/tools:ro --entrypoint /tools/busybox "$image" id

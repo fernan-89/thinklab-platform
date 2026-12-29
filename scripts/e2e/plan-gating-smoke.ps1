@@ -50,7 +50,7 @@ function Assert-Equal {
 # The gated gateway: the same build as the ordinary one, another port, gating on, a short cache so a plan change shows quickly.
 $gatedProcess = $null
 if (-not $UseRunningGatedGateway) {
-    $java = Get-Java21
+    $java = Get-Java25
     $name = 'micronaut-platform-gateway-service'
     $workspace = Split-Path (Split-Path (Split-Path $PSScriptRoot))
     $lib = (Join-Path $workspace "$name\build\install\$name\lib") + '\*'
