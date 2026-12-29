@@ -185,8 +185,9 @@ check_equal 'the tool sees it again: PRESENT' PRESENT "$(stb GET "$inv_reg/$vm/r
 evaluate > /dev/null
 check_equal 'seeing it again resolves the alert' True "$(truth wait_for 20 status_is "$vm" RESOLVED)"
 gone=$(api_body "$(report_resource i-0gone old-1 RUNNING)" | json "['id']")
-age "$gone"
+# Aged only once it is terminated: the scheduler evaluates every few seconds, and a RUNNING resource already silent for days would rightly get an alert.
 report_resource i-0gone old-1 TERMINATED > /dev/null
+age "$gone"
 check_equal 'a resource the tool said is terminated is GONE' GONE "$(stb GET "$inv_reg/$gone/retrieve" | json "['presence']")"
 evaluate > /dev/null
 check_equal 'a terminated resource opens nothing, however long ago it was seen' 0 "$(stb GET "$alr/retrieve?checkId=$gone" | count)"
