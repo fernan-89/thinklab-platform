@@ -195,8 +195,9 @@ Assert-Equal 'the tool sees it again: PRESENT' (Invoke-Api GET "$invReg/$vm/retr
 [void](Evaluate)
 Assert-Equal 'seeing it again resolves the alert' (Wait-For 20 { Status-Is $vm 'RESOLVED' }) $true
 $gone = (Report-Resource 'i-0gone' 'old-1' 'RUNNING').Body.id
-Age $gone
+# Aged only once it is terminated: the scheduler would rightly alert on a RUNNING resource already silent for days.
 [void](Report-Resource 'i-0gone' 'old-1' 'TERMINATED')
+Age $gone
 Assert-Equal 'a resource the tool said is terminated is GONE' (Invoke-Api GET "$invReg/$gone/retrieve" $staff).Body.presence 'GONE'
 [void](Evaluate)
 Assert-Equal 'a terminated resource opens nothing, however long ago it was seen' @((Invoke-Api GET "$alr/retrieve?checkId=$gone" $staff).Body).Count 0
