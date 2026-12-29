@@ -1,0 +1,92 @@
+diff --git a/build.gradle b/build.gradle
+index 312c3b8..a005405 100644
+--- a/build.gradle
++++ b/build.gradle
+@@ -7,5 +7,6 @@ plugins {
+ version = '0.1.0-SNAPSHOT'
+ 
+ dependencies {
+-    implementation 'com.networknt:json-schema-validator:1.5.6'
++    // The version comes with Micronaut.
++    implementation 'com.networknt:json-schema-validator'
+ }
+diff --git a/src/main/java/com/thinklab/infrastructure/adapter/out/validation/NetworkNtSpecificationValidatorAdapter.java b/src/main/java/com/thinklab/infrastructure/adapter/out/validation/NetworkNtSpecificationValidatorAdapter.java
+index 7489c32..c7081ac 100644
+--- a/src/main/java/com/thinklab/infrastructure/adapter/out/validation/NetworkNtSpecificationValidatorAdapter.java
++++ b/src/main/java/com/thinklab/infrastructure/adapter/out/validation/NetworkNtSpecificationValidatorAdapter.java
+@@ -1,19 +1,17 @@
+ package com.thinklab.infrastructure.adapter.out.validation;
+ 
+-import com.fasterxml.jackson.databind.JsonNode;
+-import com.fasterxml.jackson.databind.ObjectMapper;
+-import com.networknt.schema.JsonSchema;
+-import com.networknt.schema.JsonSchemaFactory;
+-import com.networknt.schema.SpecVersion;
+-import com.networknt.schema.ValidationMessage;
++import com.networknt.schema.Schema;
++import com.networknt.schema.SchemaRegistry;
++import com.networknt.schema.SchemaRegistryConfig;
++import com.networknt.schema.SpecificationVersion;
++import com.networknt.schema.path.PathType;
+ import com.thinklab.domain.port.SpecificationValidatorPort;
+ import jakarta.inject.Singleton;
++import tools.jackson.databind.JsonNode;
++import tools.jackson.databind.json.JsonMapper;
+ 
+-import java.util.Comparator;
+ import java.util.List;
+ import java.util.Map;
+-import java.util.Set;
+-import java.util.stream.Collectors;
+ 
+ /**
+  * Validates an Asset's {@code specifications} map against a JSON Schema document fetched from
+@@ -24,18 +22,21 @@ import java.util.stream.Collectors;
+ @Singleton
+ public class NetworkNtSpecificationValidatorAdapter implements SpecificationValidatorPort {
+ 
+-    private final JsonSchemaFactory factory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012);
+-    private final ObjectMapper objectMapper = new ObjectMapper();
++    // LEGACY writes the place of a violation the way the callers have always read it: "$.cpu".
++    private final SchemaRegistry registry = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12,
++            builder -> builder.schemaRegistryConfig(SchemaRegistryConfig.builder().pathType(PathType.LEGACY).build()));
++    private final JsonMapper jsonMapper = new JsonMapper();
+ 
+     @Override
+     public List<String> validate(String jsonSchema, Map<String, String> specifications) {
+-        JsonSchema schema = factory.getSchema(jsonSchema);
+-        JsonNode payloadNode = objectMapper.valueToTree(specifications);
++        Schema schema = registry.getSchema(jsonSchema);
++        JsonNode payloadNode = jsonMapper.valueToTree(specifications);
+ 
+-        Set<ValidationMessage> violations = schema.validate(payloadNode);
+-        return violations.stream()
+-                .map(ValidationMessage::getMessage)
+-                .sorted(Comparator.naturalOrder())
+-                .collect(Collectors.toList());
++        // The message alone does not say which field it is about, so the place goes before it.
++        return schema.validate(payloadNode).stream()
++                .map(violation -> violation.getInstanceLocation() + ": " + violation.getMessage())
++                .distinct()
++                .sorted()
++                .toList();
+     }
+ }
+diff --git a/src/test/java/com/thinklab/infrastructure/adapter/out/validation/NetworkNtSpecificationValidatorAdapterTest.java b/src/test/java/com/thinklab/infrastructure/adapter/out/validation/NetworkNtSpecificationValidatorAdapterTest.java
+index d1fee90..039a62f 100644
+--- a/src/test/java/com/thinklab/infrastructure/adapter/out/validation/NetworkNtSpecificationValidatorAdapterTest.java
++++ b/src/test/java/com/thinklab/infrastructure/adapter/out/validation/NetworkNtSpecificationValidatorAdapterTest.java
+@@ -52,4 +52,13 @@ class NetworkNtSpecificationValidatorAdapterTest {
+         List<String> sorted = violations.stream().sorted().toList();
+         assertEquals(sorted, violations);
+     }
++
++    @Test
++    @DisplayName("should say in each violation which field it is about, and once")
++    void violationsNameTheField() {
++        String schema = "{\"type\":\"object\",\"properties\":{\"cpu\":{\"type\":\"string\",\"minLength\":3}},\"required\":[\"cpu\",\"ram\"]}";
++
++        assertEquals(List.of("$.cpu: must be at least 3 characters long", "$: required property 'ram' not found"),
++                adapter.validate(schema, Map.of("cpu", "i7")));
++    }
+ }

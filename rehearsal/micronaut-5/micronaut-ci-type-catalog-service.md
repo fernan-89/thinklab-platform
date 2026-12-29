@@ -1,0 +1,1 @@
+The JSON Schema validator goes to its version 3. A schema whose `$ref` leads nowhere, or to a document at another address, is now refused with `ERR-CTC-00400` when it is written, instead of failing later in the service that uses it (ADR-031).

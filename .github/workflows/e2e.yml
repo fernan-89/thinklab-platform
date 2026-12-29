@@ -55,6 +55,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         timeout-minutes: 5
 
+      # Rehearsal only, never merged: every service of master is raised to the kit 0.9.0 on Micronaut 5.
+      - name: Raise every service to the kit 0.9.0 on Micronaut 5
+        timeout-minutes: 8
+        run: |
+          git clone --quiet --depth 1 --branch release/0.9.0-micronaut-5 "https://github.com/${{ github.repository_owner }}/micronaut-thinklab-service-kit.git" kit
+          (cd kit && ./gradlew publishToMavenLocal --console=plain -q)
+          bash thinklab-platform/rehearsal/raise-micronaut-5.sh . micronaut-*
+          grep -l "0.9.0" micronaut-*/build.gradle | wc -l; grep -l java25 micronaut-*/Dockerfile | wc -l
+
       - name: Build every service (installDist)
         timeout-minutes: 20
         env:

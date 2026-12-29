@@ -1,0 +1,1 @@
+The JSON Schema validator goes to its version 3, which no longer writes the field in the text of a violation. The adapter writes it, so an answer still reads `$.cpu: must be at least 3 characters long`.
