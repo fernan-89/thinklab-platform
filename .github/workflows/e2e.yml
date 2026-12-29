@@ -288,6 +288,24 @@ jobs:
         timeout-minutes: 5
         run: thinklab-platform/scripts/e2e/tenant-probe.sh
 
+      # Last, because it recreates six services with the token security on and leaves them so. The secrets live only in this run.
+      - name: Turn the token security on (docker-compose.secured.yml)
+        timeout-minutes: 6
+        working-directory: thinklab-platform
+        run: |
+          for name in THINKLAB_BOOTSTRAP_SECRET THINKLAB_CLIENT_SECRET; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            export "$name=$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          timeout -k 10 330 docker compose -f docker-compose.yml -f docker-compose.secured.yml up -d --no-deps --no-build --force-recreate --wait --wait-timeout 300 \
+            party-authentication party-reference-data-directory it-asset-registry it-operation-window identity-federation gateway
+
+      - name: Secured smoke (real tokens, who administers users and identity providers, refresh reuse, revocation, change freeze override, rate limit)
+        timeout-minutes: 5
+        run: thinklab-platform/scripts/e2e/secured-smoke.sh
+
       - name: Service logs
         if: failure()
         # Run 42510028767: this step sat for 9 minutes after a failed start. Without a limit it runs to the job's 40 minutes, the job is cancelled
