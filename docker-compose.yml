@@ -6,7 +6,9 @@
 #
 # Each image packages its service's build/install output (see the Dockerfile in every repo), so nothing
 # is compiled inside Docker and no GitHub Packages credential ever reaches an image.
-# Host ports follow the platform port map; inside the network every service listens on 8080.
+# Host ports follow the platform port map; inside the network every service listens on 8080. Only the web app (3000) and the gateway (8088) are open to
+# other machines: everything else is published on 127.0.0.1, because the services trust the request headers while the token security is off and the
+# database has no password. scripts/stack/check-compose-ports.py keeps it so in CI.
 name: thinklab
 
 # The Docker healthcheck of every Java service. The images are distroless (no shell, no curl, no wget), so the check runs a static busybox that the `tools`
@@ -64,7 +66,7 @@ services:
     image: ${THINKLAB_MONGO_IMAGE:-mongo:8.0}
     restart: unless-stopped
     command: ["mongod", "--replSet", "thinklab-rs0", "--bind_ip_all"]
-    ports: ["27017:27017"]
+    ports: ["127.0.0.1:27017:27017"]
     volumes:
       - mongo-data:/data/db
     healthcheck:
@@ -84,7 +86,7 @@ services:
     image: nats:2.10-alpine
     restart: unless-stopped
     command: ["-js", "-sd", "/data", "-m", "8222"]
-    ports: ["4222:4222"]
+    ports: ["127.0.0.1:4222:4222"]
     volumes:
       - nats-data:/data
     healthcheck:
@@ -97,7 +99,7 @@ services:
     <<: *service
     build: ../micronaut-hash-token-registry-service
     image: thinklab/hash-token-registry:local
-    ports: ["8080:8080"]
+    ports: ["127.0.0.1:8080:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_hash_db?replicaSet=thinklab-rs0
@@ -106,7 +108,7 @@ services:
     <<: *service
     build: ../micronaut-party-reference-data-directory-service
     image: thinklab/party-reference-data-directory:local
-    ports: ["8081:8080"]
+    ports: ["127.0.0.1:8081:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_company_db?replicaSet=thinklab-rs0
@@ -118,7 +120,7 @@ services:
     <<: *service
     build: ../micronaut-party-authentication-service
     image: thinklab/party-authentication:local
-    ports: ["8082:8080"]
+    ports: ["127.0.0.1:8082:8080"]
     depends_on:
       mongo: { condition: service_healthy }
       nats: { condition: service_healthy }
@@ -134,7 +136,7 @@ services:
     <<: *service
     build: ../micronaut-it-asset-registry-service
     image: thinklab/it-asset-registry:local
-    ports: ["8083:8080"]
+    ports: ["127.0.0.1:8083:8080"]
     depends_on:
       mongo: { condition: service_healthy }
       nats: { condition: service_healthy }
@@ -149,7 +151,7 @@ services:
     <<: *service
     build: ../micronaut-it-operation-window-service
     image: thinklab/it-operation-window:local
-    ports: ["8084:8080"]
+    ports: ["127.0.0.1:8084:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_operation_db?replicaSet=thinklab-rs0
@@ -159,7 +161,7 @@ services:
     <<: *service
     build: ../micronaut-it-hardware-maintenance-service
     image: thinklab/it-hardware-maintenance:local
-    ports: ["8085:8080"]
+    ports: ["127.0.0.1:8085:8080"]
     depends_on:
       mongo: { condition: service_healthy }
       nats: { condition: service_healthy }
@@ -173,7 +175,7 @@ services:
     <<: *service
     build: ../micronaut-site-reference-data-directory-service
     image: thinklab/site-reference-data-directory:local
-    ports: ["8087:8080"]
+    ports: ["127.0.0.1:8087:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_site_db?replicaSet=thinklab-rs0
@@ -184,7 +186,7 @@ services:
     <<: *service
     build: ../micronaut-workflow-approval-service
     image: thinklab/workflow-approval:local
-    ports: ["8090:8080"]
+    ports: ["127.0.0.1:8090:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_workflow_approval_db?replicaSet=thinklab-rs0
@@ -195,7 +197,7 @@ services:
     <<: *service
     build: ../micronaut-it-change-management-service
     image: thinklab/it-change-management:local
-    ports: ["8086:8080"]
+    ports: ["127.0.0.1:8086:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_change_management_db?replicaSet=thinklab-rs0
@@ -208,7 +210,7 @@ services:
     <<: *service
     build: ../micronaut-it-discovery-service
     image: thinklab/it-discovery:local
-    ports: ["8091:8080"]
+    ports: ["127.0.0.1:8091:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_discovery_db?replicaSet=thinklab-rs0
@@ -218,7 +220,7 @@ services:
     <<: *service
     build: ../micronaut-it-topology-graph-service
     image: thinklab/it-topology-graph:local
-    ports: ["8092:8080"]
+    ports: ["127.0.0.1:8092:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_topology_graph_db?replicaSet=thinklab-rs0
@@ -227,7 +229,7 @@ services:
     <<: *service
     build: ../micronaut-ci-type-catalog-service
     image: thinklab/ci-type-catalog:local
-    ports: ["8093:8080"]
+    ports: ["127.0.0.1:8093:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_ci_type_catalog_db?replicaSet=thinklab-rs0
@@ -241,7 +243,7 @@ services:
     restart: unless-stopped
     environment:
       SERVICES: s3
-    ports: ["9100:4566"]
+    ports: ["127.0.0.1:9100:4566"]
     volumes:
       - ./scripts/e2e/anchor-store-init.sh:/etc/localstack/init/ready.d/10-anchor-bucket.sh:ro
     healthcheck:
@@ -255,7 +257,7 @@ services:
     <<: *service
     build: ../micronaut-compliance-audit-ledger-service
     image: thinklab/compliance-audit-ledger:local
-    ports: ["8094:8080"]
+    ports: ["127.0.0.1:8094:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_compliance_audit_ledger_db?replicaSet=thinklab-rs0
@@ -281,7 +283,7 @@ services:
     <<: *service
     build: ../micronaut-subscription-billing-service
     image: thinklab/subscription-billing:local
-    ports: ["8095:8080"]
+    ports: ["127.0.0.1:8095:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_subscription_billing_db?replicaSet=thinklab-rs0
@@ -291,7 +293,7 @@ services:
     <<: *service
     build: ../micronaut-consumable-inventory-service
     image: thinklab/consumable-inventory:local
-    ports: ["8096:8080"]
+    ports: ["127.0.0.1:8096:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_consumable_inventory_db?replicaSet=thinklab-rs0
@@ -301,7 +303,7 @@ services:
     <<: *service
     build: ../micronaut-it-incident-management-service
     image: thinklab/it-incident-management:local
-    ports: ["8098:8080"]
+    ports: ["127.0.0.1:8098:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_incident_management_db?replicaSet=thinklab-rs0
@@ -312,7 +314,7 @@ services:
     <<: *service
     build: ../micronaut-it-service-request-service
     image: thinklab/it-service-request:local
-    ports: ["8099:8080"]
+    ports: ["127.0.0.1:8099:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_service_request_db?replicaSet=thinklab-rs0
@@ -323,7 +325,7 @@ services:
     <<: *service
     build: ../micronaut-it-problem-management-service
     image: thinklab/it-problem-management:local
-    ports: ["8100:8080"]
+    ports: ["127.0.0.1:8100:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_problem_management_db?replicaSet=thinklab-rs0
@@ -333,7 +335,7 @@ services:
     <<: *service
     build: ../micronaut-it-knowledge-base-service
     image: thinklab/it-knowledge-base:local
-    ports: ["8101:8080"]
+    ports: ["127.0.0.1:8101:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_knowledge_base_db?replicaSet=thinklab-rs0
@@ -344,7 +346,7 @@ services:
     <<: *service
     build: ../micronaut-it-external-ticketing-service
     image: thinklab/it-external-ticketing:local
-    ports: ["8102:8080"]
+    ports: ["127.0.0.1:8102:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_external_ticketing_db?replicaSet=thinklab-rs0
@@ -367,7 +369,7 @@ services:
     healthcheck:
       <<: *alpine-healthcheck
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "-T", "3", "http://127.0.0.1:9100/__mock/state"]
-    ports: ["9190:9100"]
+    ports: ["127.0.0.1:9190:9100"]
     environment:
       MOCK_TICKETING_JIRA_AUTH: ${THINKLAB_MOCK_JIRA_AUTH:-Basic bW9jay1qaXJhOm1vY2s=}
       MOCK_TICKETING_SNOW_AUTH: ${THINKLAB_MOCK_SNOW_AUTH:-Basic bW9jay1zbm93Om1vY2s=}
@@ -379,7 +381,7 @@ services:
     <<: *service
     build: ../micronaut-it-health-monitoring-service
     image: thinklab/it-health-monitoring:local
-    ports: ["8103:8080"]
+    ports: ["127.0.0.1:8103:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_health_monitoring_db?replicaSet=thinklab-rs0
@@ -390,7 +392,7 @@ services:
     <<: *service
     build: ../micronaut-it-alerting-service
     image: thinklab/it-alerting:local
-    ports: ["8104:8080"]
+    ports: ["127.0.0.1:8104:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_alerting_db?replicaSet=thinklab-rs0
@@ -417,7 +419,7 @@ services:
     <<: *service
     build: ../micronaut-it-backup-registry-service
     image: thinklab/it-backup-registry:local
-    ports: ["8105:8080"]
+    ports: ["127.0.0.1:8105:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_backup_registry_db?replicaSet=thinklab-rs0
@@ -428,7 +430,7 @@ services:
     <<: *service
     build: ../micronaut-it-patch-registry-service
     image: thinklab/it-patch-registry:local
-    ports: ["8106:8080"]
+    ports: ["127.0.0.1:8106:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_patch_registry_db?replicaSet=thinklab-rs0
@@ -439,7 +441,7 @@ services:
     <<: *service
     build: ../micronaut-it-capacity-registry-service
     image: thinklab/it-capacity-registry:local
-    ports: ["8107:8080"]
+    ports: ["127.0.0.1:8107:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_capacity_registry_db?replicaSet=thinklab-rs0
@@ -450,7 +452,7 @@ services:
     <<: *service
     build: ../micronaut-it-vendor-registry-service
     image: thinklab/it-vendor-registry:local
-    ports: ["8108:8080"]
+    ports: ["127.0.0.1:8108:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_vendor_registry_db?replicaSet=thinklab-rs0
@@ -461,7 +463,7 @@ services:
     <<: *service
     build: ../micronaut-it-install-kit-service
     image: thinklab/it-install-kit:local
-    ports: ["8115:8080"]
+    ports: ["127.0.0.1:8115:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_install_kit_db?replicaSet=thinklab-rs0
@@ -472,7 +474,7 @@ services:
     <<: *service
     build: ../micronaut-it-license-registry-service
     image: thinklab/it-license-registry:local
-    ports: ["8109:8080"]
+    ports: ["127.0.0.1:8109:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_license_registry_db?replicaSet=thinklab-rs0
@@ -483,7 +485,7 @@ services:
     <<: *service
     build: ../micronaut-it-ipam-service
     image: thinklab/it-ipam:local
-    ports: ["8110:8080"]
+    ports: ["127.0.0.1:8110:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_ipam_db?replicaSet=thinklab-rs0
@@ -495,7 +497,7 @@ services:
     <<: *service
     build: ../micronaut-it-cloud-cost-service
     image: thinklab/it-cloud-cost:local
-    ports: ["8111:8080"]
+    ports: ["127.0.0.1:8111:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_cloud_cost_db?replicaSet=thinklab-rs0
@@ -506,7 +508,7 @@ services:
     <<: *service
     build: ../micronaut-it-dr-registry-service
     image: thinklab/it-dr-registry:local
-    ports: ["8112:8080"]
+    ports: ["127.0.0.1:8112:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_dr_registry_db?replicaSet=thinklab-rs0
@@ -517,7 +519,7 @@ services:
     <<: *service
     build: ../micronaut-it-cloud-inventory-service
     image: thinklab/it-cloud-inventory:local
-    ports: ["8113:8080"]
+    ports: ["127.0.0.1:8113:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_cloud_inventory_db?replicaSet=thinklab-rs0
@@ -529,7 +531,7 @@ services:
     <<: *service
     build: ../micronaut-it-procurement-service
     image: thinklab/it-procurement:local
-    ports: ["8114:8080"]
+    ports: ["127.0.0.1:8114:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_procurement_db?replicaSet=thinklab-rs0
@@ -543,7 +545,7 @@ services:
     healthcheck:
       <<: *alpine-healthcheck
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "-T", "3", "http://127.0.0.1:9200/__mock/state"]
-    ports: ["9290:9200", "9291:9201"]
+    ports: ["127.0.0.1:9290:9200", "127.0.0.1:9291:9201"]
     volumes:
       - ./scripts/e2e/mock-target.mjs:/app/mock-target.mjs:ro
 
@@ -553,7 +555,7 @@ services:
     <<: *service
     build: ../micronaut-identity-federation-service
     image: thinklab/identity-federation:local
-    ports: ["8097:8080"]
+    ports: ["127.0.0.1:8097:8080"]
     environment:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_identity_federation_db?replicaSet=thinklab-rs0
@@ -572,7 +574,7 @@ services:
     healthcheck:
       <<: *alpine-healthcheck
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "-T", "3", "http://127.0.0.1:9000/jwks"]
-    ports: ["9000:9000"]
+    ports: ["127.0.0.1:9000:9000"]
     environment:
       MOCK_OIDC_ISSUER: http://mock-oidc:9000
       MOCK_OIDC_CLIENT_SECRET: ${THINKLAB_MOCK_OIDC_SECRET:-mock-client-secret}
@@ -641,7 +643,7 @@ services:
   gateway-plans:
     <<: *gateway
     profiles: ["plan-gating"]
-    ports: ["8188:8080"]
+    ports: ["127.0.0.1:8188:8080"]
     environment:
       <<: *gateway-env
       GATEWAY_BILLING_URL: http://subscription-billing:8080
@@ -654,7 +656,7 @@ services:
     <<: *service
     build: ../micronaut-notification-dispatch-service
     image: thinklab/notification-dispatch:local
-    ports: ["8089:8080"]
+    ports: ["127.0.0.1:8089:8080"]
     depends_on:
       mongo: { condition: service_healthy }
       nats: { condition: service_healthy }

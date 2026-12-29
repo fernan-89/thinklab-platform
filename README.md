@@ -57,6 +57,8 @@ started/completed, which it-asset-registry consumes to move the Asset in and out
 service except the gateway has its own database; the gateway is a stateless proxy in front of the
 other APIs.
 
+**Who reaches the ports.** Only the web app (3000) and the gateway (8088) are open to other machines. Every other port in the table, MongoDB (27017) and NATS (4222) included, is published on `127.0.0.1`: the scripts, the smokes, Postman and the browser reach them on the machine that runs the stack, and nothing else on the network does. The database has no password and the services trust the request headers while the token security is off (the default), so they stay inside the machine. From another one, use the gateway, or an SSH tunnel for a single port (`ssh -L 8104:127.0.0.1:8104 user@host`). `scripts/stack/check-compose-ports.py` fails the CI if another port is opened. The gateway itself asks for a token only with `THINKLAB_SECURITY_ENABLED=true`.
+
 **MongoDB and the Linux kernel.** `mongo:8.0` refuses to start on a host whose kernel is 6.19 to 7.0.13 (the container exits with `Linux kernel versions 6.19 and newer has a known incompatibility`, SERVER-121912; MongoDB documents 7.0.14 as the fix). The hosted `ubuntu-24.04` runners are on such a kernel, which is why the e2e job runs on `ubuntu-22.04`. On a host like that, `THINKLAB_MONGO_IMAGE=mongo:7.0 docker compose up -d` replaces the image (the default stays `mongo:8.0`). Checked: `mongo:7.0` starts alone on the affected kernel; **the platform as a whole has not been run on 7.0**, so treat that as a way out, not as a supported configuration. The weekly `runner-diagnostics` workflow says when `mongo:8.0` starts on `ubuntu-24.04` again.
 
 ## Run the stack

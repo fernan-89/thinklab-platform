@@ -1,3 +1,4 @@
 tools/
 .e2e/
 *.log
+__pycache__/

@@ -11,20 +11,11 @@ busybox and exits with 0 by design.
 Standard library only; `docker compose config` needs no running daemon.
 """
 import copy
-import json
-import subprocess
 import sys
 
-PROFILES = ["sso-test", "ticketing-test", "health-test", "plan-gating", "web"]
+from compose_config import load_services
+
 EXEMPT = {"tools": "one-shot: copies the busybox into the tools volume and exits with 0"}
-
-
-def load_config():
-    command = ["docker", "compose"]
-    for profile in PROFILES:
-        command += ["--profile", profile]
-    command += ["config", "--format", "json"]
-    return json.loads(subprocess.run(command, capture_output=True, text=True, check=True).stdout)["services"]
 
 
 def is_java(service):
@@ -89,7 +80,7 @@ def self_test(services):
 
 
 def main():
-    services = load_config()
+    services = load_services()
     found = problems(services)
     java = sum(1 for s in services.values() if is_java(s))
     print(f"{len(services)} services ({java} Java), exempt: {', '.join(sorted(EXEMPT))}")

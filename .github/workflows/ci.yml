@@ -137,3 +137,7 @@ jobs:
       - name: Every service of docker-compose.yml has a healthcheck
         timeout-minutes: 2
         run: python3 scripts/stack/check-compose-health.py --self-test
+      # Only the web app and the gateway are open to the network; any other port must be published on 127.0.0.1.
+      - name: Only the web app and the gateway publish a port to the network
+        timeout-minutes: 2
+        run: python3 scripts/stack/check-compose-ports.py --self-test
