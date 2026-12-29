@@ -41,6 +41,8 @@ Base: reavaliação do que foi feito, do que falta e das duas inspirações do p
 
 **1.3 Tela genérica de promessas e de registro no web** (usa o contrato de 1.1)
 - Uma tela de "o que está quebrado" para todos os registros, e telas de registro guiadas por configuração onde são só lista e detalhe. Tam.: M.
+- **Feita a primeira metade (2026-12-29):** "O que está quebrado" (`/promises` no thinklab-web) lê a rota de promessas dos oito registros e é a primeira tela depois do login, menos para quem só abre chamados, que cai nos pedidos. Cada linha abre o próprio item, um registro que não responde é avisado, e o que a edição não tem fica de fora: `edition.sh` e `edition.ps1` deixam o gateway sem rota para ele. Conferida num navegador, na plataforma inteira com a segurança ligada; esse teste foi feito à mão e não roda no e2e.
+- **Em aberto neste item:** as telas de registro guiadas por configuração, que dependem de tirar do web o que as telas repetem.
 
 **1.4 Uma linguagem de smoke: bash** — *decidido (2026-10-20).* Os smokes novos passam a existir **só em bash**; os `.ps1` existentes ficam como estão (sem manutenção nova) e saem do CI e do repositório quando você quiser, em um PR à parte. Isso reduz à metade o custo de cada item novo. O passe no Windows (0.3) deixa de ser pré-requisito.
 
