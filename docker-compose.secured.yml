@@ -2,19 +2,28 @@
 #
 #   export THINKLAB_BOOTSTRAP_SECRET=<a long value for this run>  THINKLAB_CLIENT_SECRET=<another one>
 #   docker compose -f docker-compose.yml -f docker-compose.secured.yml up -d --no-deps --force-recreate \
-#       party-authentication party-reference-data-directory it-asset-registry it-operation-window identity-federation gateway
+#       party-authentication hash-token-registry party-reference-data-directory ci-type-catalog it-asset-registry it-operation-window \
+#       identity-federation it-incident-management gateway
 #   scripts/e2e/secured-smoke.sh   # reads THINKLAB_BOOTSTRAP_SECRET
 #
 # Run the same `up` without the second file to put them back. Both secrets are required (compose stops if one is missing); party-authentication signs
-# with an ephemeral key unless THINKLAB_JWT_PRIVATE_KEY is also set. Only these six services are listed: with the rest of the stack unsecured, the
-# smoke still proves tokens, refresh rotation, revocation, who administers users and identity providers, the forged-tenant check and the rate limit (a burst of 5) end to end.
+# with an ephemeral key unless THINKLAB_JWT_PRIVATE_KEY is also set. Only these nine services are listed: with the rest of the stack unsecured, the
+# smoke still proves tokens, refresh rotation, revocation, who administers users and identity providers, the forged-tenant check, the calls between services, what a requester reaches and the rate limit (a burst of 5) end to end.
 services:
   party-authentication:
     environment:
       THINKLAB_SECURITY_ENABLED: "true"
       THINKLAB_BOOTSTRAP_SECRET: ${THINKLAB_BOOTSTRAP_SECRET:?set THINKLAB_BOOTSTRAP_SECRET}
       THINKLAB_CLIENT_SECRET: ${THINKLAB_CLIENT_SECRET:?set THINKLAB_CLIENT_SECRET}
+  hash-token-registry:
+    environment:
+      THINKLAB_SECURITY_ENABLED: "true"
+      THINKLAB_CLIENT_SECRET: ${THINKLAB_CLIENT_SECRET:?set THINKLAB_CLIENT_SECRET}
   party-reference-data-directory:
+    environment:
+      THINKLAB_SECURITY_ENABLED: "true"
+      THINKLAB_CLIENT_SECRET: ${THINKLAB_CLIENT_SECRET:?set THINKLAB_CLIENT_SECRET}
+  ci-type-catalog:
     environment:
       THINKLAB_SECURITY_ENABLED: "true"
       THINKLAB_CLIENT_SECRET: ${THINKLAB_CLIENT_SECRET:?set THINKLAB_CLIENT_SECRET}
@@ -27,6 +36,10 @@ services:
       THINKLAB_SECURITY_ENABLED: "true"
       THINKLAB_CLIENT_SECRET: ${THINKLAB_CLIENT_SECRET:?set THINKLAB_CLIENT_SECRET}
   identity-federation:
+    environment:
+      THINKLAB_SECURITY_ENABLED: "true"
+      THINKLAB_CLIENT_SECRET: ${THINKLAB_CLIENT_SECRET:?set THINKLAB_CLIENT_SECRET}
+  it-incident-management:
     environment:
       THINKLAB_SECURITY_ENABLED: "true"
       THINKLAB_CLIENT_SECRET: ${THINKLAB_CLIENT_SECRET:?set THINKLAB_CLIENT_SECRET}
