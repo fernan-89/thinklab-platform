@@ -1,0 +1,128 @@
+{
+  "staffOnly": [
+    "it-alerting", "it-backup-registry", "it-capacity-registry", "it-cloud-cost", "it-cloud-inventory", "it-dr-registry", "it-external-ticketing",
+    "it-health-monitoring", "it-install-kit", "it-ipam", "it-license-registry", "it-patch-registry", "it-problem-management", "it-procurement", "it-vendor-registry"
+  ],
+  "exceptions": [
+    { "service": "hash-token-registry", "rule": "no-organisation", "routes": [
+        "GET /hash-token-registry/v1/{}/retrieve",
+        "GET /hash-token-registry/v1/{}/full-profile/retrieve",
+        "GET /hash-token-registry/v1/{}/audit-log/retrieve",
+        "PUT /hash-token-registry/v1/{}/control/deactivate",
+        "PUT /hash-token-registry/v1/{}/control/reactivate",
+        "PUT /hash-token-registry/v1/{}/control/revoke"
+      ], "why": "the ids are one namespace for the whole platform, by decision (docs/TENANT-AUDIT-2026-11.md)" },
+    { "service": "hash-token-registry", "rule": "malformed-organisation", "routes": [
+        "GET /hash-token-registry/v1/retrieve",
+        "GET /hash-token-registry/v1/retrieve/search",
+        "GET /hash-token-registry/v1/status/ACTIVE/retrieve"
+      ], "answers": 200, "why": "the organisation is any text here" },
+    { "service": "hash-token-registry", "rule": "malformed-organisation", "routes": ["POST /hash-token-registry/v1/initiate"],
+      "answers": 201, "why": "the organisation is any text here" },
+    { "service": "party-reference-data-directory", "rule": "no-organisation", "routes": ["POST /party-reference-data-directory/v1/initiate"],
+      "why": "it creates the organisation" },
+    { "service": "gateway", "rule": "no-organisation", "routes": ["POST /party-reference-data-directory/v1/initiate"],
+      "why": "it creates the organisation" },
+    { "service": "party-authentication", "rule": "no-organisation", "routes": [
+        "POST /party-authentication/v1/session/initiate",
+        "POST /party-authentication/v1/session/refresh",
+        "POST /party-authentication/v1/session/revoke"
+      ], "why": "the credential, or the session, says whose it is" },
+    { "service": "party-authentication", "rule": "no-organisation", "routes": [
+        "GET /party-authentication/v1/session/revoked",
+        "GET /party-authentication/v1/.well-known/jwks.json"
+      ], "why": "what the services need to verify any token" },
+    { "service": "gateway", "rule": "no-organisation", "routes": ["GET /party-authentication/v1/.well-known/jwks.json"],
+      "why": "what anyone needs to verify a token" },
+    { "service": "subscription-billing", "rule": "no-organisation", "routes": [
+        "POST /subscription-billing/v1/plan/initiate",
+        "GET /subscription-billing/v1/plan/retrieve",
+        "GET /subscription-billing/v1/plan/{}/retrieve",
+        "GET /subscription-billing/v1/plan/{}/audit-log/retrieve",
+        "PUT /subscription-billing/v1/plan/{}/update",
+        "PUT /subscription-billing/v1/plan/{}/control/activate",
+        "PUT /subscription-billing/v1/plan/{}/control/retire"
+      ], "why": "the plans are the same for every organisation" },
+    { "service": "it-external-ticketing", "rule": "no-executor", "routes": ["PUT /it-external-ticketing/v1/connection/{}/check/execute"],
+      "answers": 200, "why": "it asks the provider and changes nothing, so there is nobody to record" },
+    { "service": "site-reference-data-directory", "rule": "no-organisation", "routes": ["POST /site-reference-data-directory/v1/initiate"],
+      "answers": [201, 400], "why": "until its pull request 9 is merged" },
+    { "service": "site-reference-data-directory", "rule": "malformed-organisation", "routes": ["POST /site-reference-data-directory/v1/initiate"],
+      "answers": [201, 400], "why": "until its pull request 9 is merged" },
+    { "service": "party-reference-data-directory", "rule": "unknown-id", "routes": [
+        "PUT /party-reference-data-directory/v1/{}/organisation-unit/{}/control/suspend",
+        "PUT /party-reference-data-directory/v1/{}/organisation-unit/{}/control/reactivate"
+      ], "answers": [400, 404], "why": "until its pull request 15 is merged" },
+    { "service": "hash-token-registry", "rule": "unknown-id", "routes": ["GET /hash-token-registry/v1/{}/audit-log/retrieve"],
+      "answers": [200, 404], "why": "until its pull request 13 is merged" }
+  ],
+  "notReached": [
+    { "service": "gateway", "routes": [
+        "GET /",
+        "POST /",
+        "PUT /",
+        "PATCH /",
+        "DELETE /"
+      ], "why": "it forwards what the services publish, and their own suites reach it" },
+    { "service": "gateway", "routes": [
+        "POST /gateway/v1/session/refresh",
+        "POST /gateway/v1/session/logout"
+      ], "why": "needs the cookie of a session: federation-smoke.sh" },
+    { "service": "gateway", "routes": ["POST /gateway/v1/investigation/pseudonym"],
+      "why": "needs a person on the ledger: investigation-smoke.sh" },
+    { "service": "party-authentication", "routes": ["POST /party-authentication/v1/session/federated"],
+      "why": "only the federation service calls it: federation-smoke.sh" },
+    { "service": "party-authentication", "routes": [
+        "POST /party-authentication/v1/token/service",
+        "PUT /party-authentication/v1/{}/session/control/revoke"
+      ], "why": "needs the token security on: secured-smoke.sh" },
+    { "service": "identity-federation", "routes": [
+        "GET /identity-federation/v1/login/initiate",
+        "GET /identity-federation/v1/login/callback"
+      ], "why": "needs an identity provider, and answers with a redirect: federation-smoke.sh" },
+    { "service": "it-change-management", "routes": [
+        "PUT /it-change-management/v1/{}/approval/capture",
+        "GET /it-change-management/v1/approval-settings/retrieve",
+        "PUT /it-change-management/v1/approval-settings/update"
+      ], "why": "needs the approval service with its policies: approval-per-tenant-smoke.sh, change-management-smoke.sh" },
+    { "service": "it-procurement", "routes": [
+        "PUT /it-procurement/v1/{}/control/submit",
+        "PUT /it-procurement/v1/{}/approval/capture",
+        "PUT /it-procurement/v1/{}/control/place",
+        "POST /it-procurement/v1/{}/receipt/initiate"
+      ], "why": "needs the approval service with its policies: procurement-smoke.sh" },
+    { "service": "it-service-request", "routes": [
+        "PUT /it-service-request/v1/{}/approval/capture",
+        "PUT /it-service-request/v1/{}/control/resubmit"
+      ], "why": "needs the approval service with its policies: service-request-smoke.sh" },
+    { "service": "it-external-ticketing", "routes": [
+        "POST /it-external-ticketing/v1/initiate",
+        "GET /it-external-ticketing/v1/{}/retrieve",
+        "GET /it-external-ticketing/v1/{}/audit-log/retrieve",
+        "PUT /it-external-ticketing/v1/{}/sync/execute",
+        "PUT /it-external-ticketing/v1/{}/control/detach",
+        "POST /it-external-ticketing/v1/webhook/{}/receive"
+      ], "why": "needs a provider that answers: external-ticketing-smoke.sh" },
+    { "service": "it-health-monitoring", "routes": ["PUT /it-health-monitoring/v1/{}/check/execute"],
+      "why": "needs a target to probe: health-monitoring-smoke.sh" },
+    { "service": "it-alerting", "routes": [
+        "GET /it-alerting/v1/{}/retrieve",
+        "GET /it-alerting/v1/{}/audit-log/retrieve"
+      ], "why": "needs an outage that raised an alert: alerting-smoke.sh" },
+    { "service": "it-hardware-maintenance", "routes": ["GET /it-hardware-maintenance/v1/retrieve"],
+      "why": "not in the suite of the service yet" },
+    { "service": "it-ipam", "routes": ["PUT /it-ipam/v1/{}/control/reactivate"],
+      "why": "not in the suite of the service yet" },
+    { "service": "it-problem-management", "routes": ["PUT /it-problem-management/v1/{}/control/cancel"],
+      "why": "not in the suite of the service yet" },
+    { "service": "it-service-request", "routes": ["GET /it-service-request/v1/catalog/{}/audit-log/retrieve"],
+      "why": "not in the suite of the service yet" },
+    { "service": "it-topology-graph", "routes": [
+        "PUT /it-topology-graph/v1/{}/control/reactivate",
+        "GET /it-topology-graph/v1/edge/{}/retrieve",
+        "GET /it-topology-graph/v1/edge/{}/audit-log/retrieve"
+      ], "why": "not in the suite of the service yet" },
+    { "service": "site-reference-data-directory", "routes": ["PUT /site-reference-data-directory/v1/{}/building/{}/room/{}/rack/{}/control/activate"],
+      "why": "not in the suite of the service yet" }
+  ]
+}
