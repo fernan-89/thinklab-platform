@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { acceptedRequests, applyExceptions, build, checksOf, collectionOf, deletesOf, failuresOf, publishedRoutes } from './common-suite.mjs';
+import { acceptedRequests, applyExceptions, build, checksOf, collectionOf, deletesOf, failuresOf, malformedRefusals, publishedRoutes } from './common-suite.mjs';
 
 const BASE = 'http://localhost:8108';
 const ITEM = '11111111-1111-4111-8111-111111111111', PART = '22222222-2222-4222-8222-222222222222', OURS = '33333333-3333-4333-8333-333333333333';
@@ -122,6 +122,27 @@ test('writes a Postman collection', () => {
   assert.deepEqual(first.request.url, { protocol: 'http', host: ['localhost'], port: '8108', path: ['r', 'v1', 'initiate'], query: [] });
   assert.deepEqual(first.request.body, { mode: 'raw', raw: '{}' });
   assert.equal(first.event[0].script.exec[0], "pm.test('Status is 400', () => pm.expect([400]).to.include(pm.response.code));");
+});
+
+test('a refusal is a problem document, with the status and the code of its answer', () => {
+  const problem = { type: 't', title: 'Not Found', status: 404, error_code: 'ERR-ABC-00404', detail: 'd', instance: '/r', timestamp: 'now', trace_id: 'x' };
+  const refusal = (body, { code = 404, type = 'application/json', method = 'GET' } = {}) => {
+    const execution = sent(method, '/r', { code, answer: typeof body === 'string' ? body : JSON.stringify(body) });
+    execution.response.header = type ? [{ key: 'Content-Type', value: type }] : [];
+    return malformedRefusals(run(execution));
+  };
+  assert.deepEqual(refusal(problem), []);
+  assert.deepEqual(refusal(problem, { type: 'application/problem+json; charset=utf-8' }), []);
+  assert.deepEqual(refusal('{}', { code: 200 }), []);
+  assert.deepEqual(refusal('', { method: 'HEAD' }), []);
+  assert.deepEqual(malformedRefusals(run({ ...sent('GET', '/r'), response: undefined })), []);
+  assert.match(refusal('<html>')[0], /^\/r: it answered 404, and it is not JSON: <html>/);
+  assert.match(refusal(problem, { type: 'text/html' })[0], /content type is text\/html/);
+  assert.match(refusal(problem, { type: null })[0], /content type is missing/);
+  assert.match(refusal(null)[0], /status is undefined/);
+  assert.match(refusal(problem, { code: 409 })[0], /status is 404/);
+  assert.match(refusal({ ...problem, error_code: 'ERR-ABC-00409' })[0], /error_code is ERR-ABC-00409/);
+  assert.match(refusal({ ...problem, detail: '', trace_id: null })[0], /it has no detail, trace_id/);
 });
 
 test('says what failed, with the answer', () => {

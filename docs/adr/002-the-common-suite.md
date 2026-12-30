@@ -15,7 +15,10 @@ reached the routes that somebody remembered: of the 301 routes that take the id 
 3. A route that the service publishes in its OpenAPI document and that its suite never gets accepted fails the run, unless
    `scripts/e2e/common-suite.json` says why. So does a route that answers without an organisation.
 4. An exception has a reason, and says what the service answers instead when that can be checked, so it cannot outlive its reason.
-5. The suites of the services keep what is their own: the life of their items, their validations and their conflicts.
+5. Every refusal of a run, in the suite of a service and in the common one, has to be a problem document as the kit writes it: JSON, the status of
+   the answer, an `error_code` that ends in it, and `type`, `title`, `detail`, `instance`, `timestamp` and `trace_id`. The runner checks it, so a
+   suite that only looks at the status is covered too.
+6. The suites of the services keep what is their own: the life of their items, their validations and their conflicts.
 
 ## The rules
 | Rule | On | Answer |
