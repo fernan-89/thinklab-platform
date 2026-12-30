@@ -203,6 +203,14 @@ check_status 'and the rotated refresh token too' 401
 echo '== 7. Logout, alone and forced'
 req POST "$auth/session/revoke" '{"refreshToken":"not-a-real-token"}'
 check_status 'a logout with an unknown token says nothing (204)' 204
+sign_in "$requester_email"
+leaving=$(json "['refreshToken']" <<<"$body")
+req POST "$auth/session/revoke" "{\"refreshToken\":\"$leaving\"}"
+check_status 'a logout ends the session (204)' 204
+req POST "$auth/session/refresh" "{\"refreshToken\":\"$leaving\"}"
+check_status 'its refresh token buys nothing any more' 401
+req GET "$issuer/session/revoked"
+check_status 'the other services read the revoked sessions on the issuer itself' 200
 req PUT "$auth/$admin_id/session/control/revoke" '' "$(bearer "$requester")"
 check_refused 'a requester does not sign someone else out' ERR-USR-00403
 req PUT "$auth/$viewer_id/session/control/revoke" '' "$(bearer "$admin")"
