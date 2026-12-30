@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of plan-based feature gating (bash port of plan-gating-smoke.ps1, gateway ADR-026): a request for a Service Domain whose
+# Live proof of plan-based feature gating (gateway ADR-026): a request for a Service Domain whose
 # feature the tenant's plan does not include is turned away with 403 at the gateway, and a plan change or a suspension is felt within
 # the cache time. Needs the stack up WITH the plan-gating profile (docker compose --profile plan-gating): a second gateway on 8188 with
 # gating on and a 1 second cache. The ordinary gateway (8088) has gating off, so every other smoke is unaffected.

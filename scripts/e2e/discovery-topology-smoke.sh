@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of Journey 10 (bash port of discovery-topology-smoke.ps1): discovery -> promotion into a real
+# Live proof of Journey 10: discovery -> promotion into a real
 # Asset, tenant-configured specification schemas enforced by it-asset-registry (ADR-027) and relayed by
 # it-discovery as ERR-DSC-00422 (ADR-032), and a real $graphLookup blast radius on it-topology-graph
 # (ADR-031). Needs the stack up, including it-discovery, it-topology-graph and ci-type-catalog.

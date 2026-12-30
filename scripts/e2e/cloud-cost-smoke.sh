@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of Journey 15, fourth service (bash port of cloud-cost-smoke.ps1; cloud-cost ADR-030..033): cloud costs through the platform gateway.
+# Live proof of Journey 15, fourth service (cloud-cost ADR-030..033): cloud costs through the platform gateway.
 # An account in one currency is judged when read over the current UTC month (spent, a straight line to the month end, OK, near its budget, over
 # it), the same day and amount reported by twenty tools at once is one report, another amount is a correction and going back to an earlier one
 # counts again, last month stays out of this month, a day may be one day ahead and no more, nothing a tool says is repeated, two people pausing at

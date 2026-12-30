@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of Journey 14, second service (bash port of alerting-smoke.ps1; alerting ADR-030..036): alerting through the platform gateway,
+# Live proof of Journey 14, second service (alerting ADR-030..036): alerting through the platform gateway,
 # against the target double (docker compose --profile health-test), the REAL health monitor and the REAL incident service: an alert and one
 # real incident per outage (decided by the oldest active rule), nothing more however many evaluations run (four at once included), recovery
 # that resolves the alert and adds an INTERNAL note without closing the incident, a new outage as a new alert, paused rules, staff only,

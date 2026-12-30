@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of Journey 15, first service (bash port of vendor-smoke.ps1; vendor-registry ADR-030..033): the vendor registry through the platform
+# Live proof of Journey 15, first service (vendor-registry ADR-030..033): the vendor registry through the platform
 # gateway. A vendor is a name and a category, an agreement is judged when read (not started, in force, expiring, expired) with the days to the end,
 # twenty simultaneous registrations of one reference make one agreement, two people deactivating at once get one winner, an inactive vendor takes no new
 # agreement, a renewal is a new last day, a date that cannot be read is refused and never repeated, staff only, the tenant, and every mutation on the ledger.

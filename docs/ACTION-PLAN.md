@@ -45,6 +45,7 @@ Base: reavaliação do que foi feito, do que falta e das duas inspirações do p
 - **Em aberto neste item:** as telas de registro guiadas por configuração, que dependem de tirar do web o que as telas repetem.
 
 **1.4 Uma linguagem de smoke: bash** — *decidido (2026-10-20).* Os smokes novos passam a existir **só em bash**; os `.ps1` existentes ficam como estão (sem manutenção nova) e saem do CI e do repositório quando você quiser, em um PR à parte. Isso reduz à metade o custo de cada item novo. O passe no Windows (0.3) deixa de ser pré-requisito.
+- **Feito (2026-12-30):** os 32 smokes em PowerShell saíram do repositório. Antes, cada um foi comparado com o seu par em bash, e o que só ele conferia passou para o bash. Continuam em `.ps1` os scripts que não são smoke (stack, conector do Netdata, stack local sem Docker, `run-e2e` e `seed-demo`), e o CI segue verificando que eles são lidos pelo PowerShell. O `seed-starter-pack.ps1` e o `netdata-sync.ps1` ficaram sem smoke próprio: só os pares em bash são exercitados no e2e.
 
 ## Fase 2 — Lições das inspirações ainda não construídas
 
@@ -101,4 +102,4 @@ Segurança ligada por padrão; implantação em Kubernetes (Helm); observabilida
 
 - **Migração do contrato de promessas** mexe em 9 serviços: por isso estrangulada, um por PR, com o smoke de promessas como rede de segurança.
 - **Extração para o kit** acopla todos os serviços a uma versão do kit: manter versionamento e migrar um por vez.
-- **Os `.ps1` existentes** deixam de ser mantidos: se uma mudança de contrato os quebrar, só o bash é corrigido.
+- **Os `.ps1` que restam** (nenhum é smoke) não são exercitados no CI, só lidos: se uma mudança de contrato os quebrar, isso só aparece para quem os usar no Windows.

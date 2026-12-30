@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Live proof of the platform with the token security ON (kit JwtVerifier, party-authentication ADR-020/021/024, identity-federation ADR-035,
-# gateway ADR-022). It replaces secured-smoke.ps1 and adds who may administer users and identity providers. Every credential is real: a service token
+# gateway ADR-022). It also covers who may administer users and identity providers. Every credential is real: a service token
 # from the bootstrap client creates the first organisation and users, who then sign in; nothing is hand-crafted but the tokens meant to be refused.
 #
 # Needs the stack up and the services of docker-compose.secured.yml recreated with it (the header of that file has the command), and the same secret here:

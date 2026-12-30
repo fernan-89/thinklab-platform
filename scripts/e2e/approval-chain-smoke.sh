@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of approval chains (bash port of approval-chain-smoke.ps1; workflow-approval ADR-033/034), through the platform gateway:
+# Live proof of approval chains (workflow-approval ADR-033/034), through the platform gateway:
 # a two-stage policy, a request that waits on one stage at a time, the approver inbox, two reviewers voting AT THE SAME TIME (no vote
 # may be lost), a REJECT at stage 2, a policy edit that leaves a filed request alone, and tenant isolation.
 # Needs the stack up (docker-compose.yml starts workflow-approval and routes it through the gateway).

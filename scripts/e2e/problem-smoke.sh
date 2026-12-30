@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of Journey 12, third service (bash port of problem-smoke.ps1; problem ADR-030..033): problem management through the
+# Live proof of Journey 12, third service (problem ADR-030..033): problem management through the
 # platform gateway - a problem linked to a real incident, the lifecycle with the known error (which needs both a root cause and a
 # workaround), staff only, a race between two people, and every mutation (the refused ones too) recorded on the ledger.
 # Needs the stack up (docker-compose.yml starts it, routes it through the gateway and turns the ledger recording on).

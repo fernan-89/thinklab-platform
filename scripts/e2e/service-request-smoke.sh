@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of Journey 12, second service (bash port of service-request-smoke.ps1; service-request ADR-030..034): the service catalog
+# Live proof of Journey 12, second service (service-request ADR-030..034): the service catalog
 # and requests through the platform gateway - the catalog lifecycle, a request with no approval, a request whose approval is a chain on
 # workflow-approval (released by the last stage, ended by a rejection, withdrawn by a cancel), requester self-service, a race between
 # two people, and every mutation (the refused ones too) recorded on the ledger.

@@ -52,7 +52,7 @@ if (-not $rsReady) { throw 'MongoDB replica set did not reach PRIMARY within 30s
 Write-Host 'MongoDB replica set is PRIMARY.'
 
 # Started unconditionally, like mongod: cheap, and harmless when no service has THINKLAB_EVENTS_ENABLED
-# set (the kit's NATS beans stay dormant behind @Requires). See events-smoke.ps1 for a run that uses it.
+# set (the kit's NATS beans stay dormant behind @Requires). See events-smoke.sh for a run that uses it.
 if (-not (Get-Process nats-server -ErrorAction SilentlyContinue)) {
     Write-Host 'Starting NATS JetStream...'
     $n = Start-Process "$Tools\nats\nats-server.exe" -ArgumentList '-js', '-p', '4222', '-sd', "$Tools\data\nats" `
@@ -96,7 +96,7 @@ $env:THINKLAB_ALERT_HOOK_ONCALL = 'http://localhost:9200/hook/oncall'
 $env:THINKLAB_ALERTING_INSECURE_HOSTS = 'localhost'
 
 # The CAB and ECAB belong to the tenant (ADR-039 of it-change-management, ADR-036 of workflow-approval): both switches on, so there is no shared policy pair to provision.
-# change-management-smoke.ps1 and approval-per-tenant make their own policies and set them with approval-settings/update.
+# change-management-smoke.sh and approval-per-tenant make their own policies and set them with approval-settings/update.
 $env:THINKLAB_CHANGE_APPROVAL_POLICY_PER_TENANT = 'true'
 $env:THINKLAB_APPROVAL_POLICY_TENANT_SCOPED = 'true'
 foreach ($s in $Services) {
@@ -118,11 +118,11 @@ foreach ($s in $Services) {
     $env:HASH_SERVICE_URL      = 'http://localhost:8080'
     # Security (THINKLAB_SECURITY_ENABLED / THINKLAB_JWT_PRIVATE_KEY / THINKLAB_BOOTSTRAP_SECRET / THINKLAB_CLIENT_SECRET)
     # is left to the caller: every service works with it unset (party-authentication then signs with an
-    # ephemeral key, valid only for this run). See secured-smoke.ps1 for a secured run.
+    # ephemeral key, valid only for this run). See secured-smoke.sh for a secured run.
     # Events, unlike security, must NOT reach every service: only the services with io.nats:jnats on
     # their runtime classpath (kit ADR-003) - see $Services' Events flag in Common.ps1. Forcing it off
     # elsewhere, even if the caller set it, is what keeps a plain -Build run (and a mixed one, like
-    # events-smoke.ps1) from crashing the other services' OutboxRelay on a missing EventPublisher bean.
+    # events-smoke.sh) from crashing the other services' OutboxRelay on a missing EventPublisher bean.
     if ($s.Events -and $callerEventsEnabled) {
         $env:THINKLAB_EVENTS_ENABLED = $callerEventsEnabled
         if ($callerEventsNatsUrl) { $env:THINKLAB_EVENTS_NATS_URL = $callerEventsNatsUrl } else { Remove-Item Env:\THINKLAB_EVENTS_NATS_URL -ErrorAction SilentlyContinue }

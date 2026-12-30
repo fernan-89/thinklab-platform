@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Live proof of it-change-management's two synchronous cross-service integrations (bash port of
-# change-management-smoke.ps1, ADR-032 of that service): a NORMAL change routed to CAB and resolved
-# APPROVED by a real quorum on workflow-approval-service, an EMERGENCY change vetoed REJECTED by a
+# Live proof of it-change-management's two synchronous cross-service integrations (ADR-032 of that
+# service): a NORMAL change routed to CAB and resolved APPROVED by a real quorum on workflow-approval-service, an EMERGENCY change vetoed REJECTED by a
 # single ECAB decision, and a real scheduling collision surfaced by operation-window-service's existing
 # collision detection (ADR-033).
 #

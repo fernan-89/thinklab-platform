@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of Journey 14, fifth service (bash port of capacity-smoke.ps1; capacity-registry ADR-030..033): the capacity registry through the
+# Live proof of Journey 14, fifth service (capacity-registry ADR-030..033): the capacity registry through the
 # platform gateway. A policy is judged when read (level, stale, a straight-line forecast), twenty simultaneous reports of one sample make one
 # sample, the latest sample only moves forward whatever the order of the reports, a different value for a moment already reported never overwrites
 # it, a value the registry does not know is refused and never repeated, two people pausing at once get one winner, staff only, the tenant, and

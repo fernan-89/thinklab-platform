@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of the investigation procedure (bash port of investigation-smoke.ps1; gateway ADR-027): given the email of a KNOWN person,
+# Live proof of the investigation procedure (gateway ADR-027): given the email of a KNOWN person,
 # an administrator finds the pseudonym their sign-ins are recorded under and reads the ledger by it - and the lookup itself is on the
 # ledger with its reason. Needs the stack up with the gateway started with GATEWAY_INVESTIGATION_ENABLED=true and
 # GATEWAY_AUDIT_ENABLED=true (docker-compose.yml does that).

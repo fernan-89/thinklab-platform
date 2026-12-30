@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of Journey 12, fourth service (bash port of knowledge-base-smoke.ps1; knowledge-base ADR-030..033): the knowledge base
+# Live proof of Journey 12, fourth service (knowledge-base ADR-030..033): the knowledge base
 # through the platform gateway - an article linked to a real problem and found by problem, keyword and free text, the review (nobody
 # publishes their own article), versions (a new one is a draft of the same key, publishing it retires the older), the two audiences,
 # a race between two reviewers, and every mutation (the refused ones too) recorded on the ledger.

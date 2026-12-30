@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# The WorkOrder <-> Asset event integration end to end against the running stack (bash port of
-# hardware-maintenance-smoke.ps1): starting a repair moves the Asset into MAINTENANCE and passing quality
-# check moves it back to DEPLOYED, both through NATS JetStream with no synchronous call between the two
+# The WorkOrder <-> Asset event integration end to end against the running stack: starting a repair
+# moves the Asset into MAINTENANCE and passing quality check moves it back to DEPLOYED, both through NATS JetStream with no synchronous call between the two
 # services. Postman can't prove this: it never observes the Asset's own state.
 set -euo pipefail
 org_api="${ORG_URL:-http://localhost:8081}/party-reference-data-directory/v1"

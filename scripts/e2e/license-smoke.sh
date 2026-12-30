@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of Journey 15, second service (bash port of license-smoke.ps1; license-registry ADR-030..033): the licence registry through the
+# Live proof of Journey 15, second service (license-registry ADR-030..033): the licence registry through the
 # platform gateway. A licence is judged when read (OK, near its limit, over it, with the seats available), twenty simultaneous reports of one count
 # make one report, the latest count only moves forward whatever the order of the reports, a different count for a moment already reported never
 # overwrites it, a tool that went silent is stale and still judged, nothing it says is kept as text, two people pausing at once get one winner,

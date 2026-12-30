@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of Journey 13 (bash port of inventory-smoke.ps1): stock items and their movements through the platform gateway, the
+# Live proof of Journey 13: stock items and their movements through the platform gateway, the
 # balance never going below zero even under concurrent issues, and the gateway recording every stock mutation on the compliance ledger.
 # Needs the stack up (docker-compose.yml starts consumable-inventory, routes it through the gateway and turns the ledger recording on).
 set -uo pipefail

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of Journey 12, first service (bash port of incident-smoke.ps1; incident ADR-030..033): incident management through the
+# Live proof of Journey 12, first service (incident ADR-030..033): incident management through the
 # platform gateway - the derived priority, the lifecycle and SLA, requester self-service, a race between two people, links and filters,
 # and every mutation (the refused ones too) recorded on the ledger.
 # Needs the stack up (docker-compose.yml starts it, routes it through the gateway and turns the ledger recording on).

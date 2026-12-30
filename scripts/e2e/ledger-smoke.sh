@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of Journey 8 (bash port of ledger-smoke.ps1): the platform gateway records every mutating request on the
+# Live proof of Journey 8: the platform gateway records every mutating request on the
 # compliance ledger (ADR-023 of the gateway, ADR-032 of the ledger), and the ledger's hash chain verifies (ADR-030/031).
 # Needs the stack up with the gateway started with GATEWAY_AUDIT_ENABLED=true (docker-compose.yml sets it) and the ledger.
 set -uo pipefail
