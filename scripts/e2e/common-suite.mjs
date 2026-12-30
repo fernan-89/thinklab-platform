@@ -13,7 +13,7 @@
 // with an id nobody has, with an id that is not one, without the organisation, without who is asking, as a requester. The requests are the ones
 // newman sent, with the ids of that run, so there is no second description of the service to keep: a route that enters the suite of the service
 // enters here. A route the service publishes and its suite never gets accepted is an error, unless RULES says why. So is one that needs no
-// organisation.
+// organisation. Every refusal, in the suite of the service and in this one, has to be a problem document.
 import { randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -172,6 +172,7 @@ export async function build(service, baseUrl, run, rules, readOpenApi = openApiO
   const reached = new Set(requests.map((r) => publishedFor(r.route, published)));
   const known = rules.notReached.filter((r) => r.service === service).flatMap((r) => r.routes);
   const notes = [];
+  problems.push(...malformedRefusals(run));
   for (const route of published) {
     const isReached = reached.has(route);
     if (!isReached && !known.includes(route)) problems.push(`no request to ${route} is accepted in the suite of the service: add one, or say why in common-suite.json`);
@@ -184,6 +185,28 @@ export async function build(service, baseUrl, run, rules, readOpenApi = openApiO
 
 const answerOf = (response) => (response?.stream ? Buffer.from(response.stream.data ?? response.stream).toString('utf8') : '');
 
+const PROBLEM_MEMBERS = ['type', 'title', 'detail', 'instance', 'timestamp', 'trace_id'];
+
+/** What is wrong with a refusal as a problem document (RFC 7807, as the kit writes it), or null when nothing is. */
+function malformation({ code, header: headers = [], stream }) {
+  let problem;
+  try { problem = JSON.parse(answerOf({ stream })); } catch { return 'it is not JSON'; }
+  const type = headers.find((h) => h.key.toLowerCase() === 'content-type')?.value ?? '';
+  if (!/^application\/(problem\+)?json\b/.test(type)) return `its content type is ${type || 'missing'}`;
+  if (problem?.status !== code) return `its status is ${problem?.status}`;
+  if (/^ERR-[A-Z]+-00(\d{3})$/.exec(problem.error_code)?.[1] !== String(code)) return `its error_code is ${problem.error_code}`;
+  const missing = PROBLEM_MEMBERS.filter((member) => typeof problem[member] !== 'string' || !problem[member]);
+  return missing.length ? `it has no ${missing.join(', ')}` : null;
+}
+
+/** One line for each refusal (400 and up) of a run that is not a problem document. */
+export function malformedRefusals(run) {
+  return run.run.executions.flatMap(({ item, request, response }) => {
+    const wrong = response?.code >= 400 && request.method !== 'HEAD' ? malformation(response) : null;
+    return wrong ? [`${item.name}: it answered ${response.code}, and ${wrong}: ${answerOf(response).slice(0, 300)}`] : [];
+  });
+}
+
 /** One line for each request of a run with an assertion that failed, or with no answer. */
 export function failuresOf(run) {
   return run.run.executions.flatMap(({ item, response, assertions = [], requestError }) => {
@@ -195,7 +218,7 @@ export function failuresOf(run) {
 
 function results([service, runFile]) {
   const run = JSON.parse(readFileSync(runFile, 'utf8'));
-  const failures = failuresOf(run);
+  const failures = [...failuresOf(run), ...malformedRefusals(run)];
   console.log(`${service}: ${run.run.executions.length} common checks, ${failures.length} failed`);
   for (const failure of failures) console.log(`  FAILED ${service}: ${failure}`);
   if (failures.length || !run.run.executions.length) process.exitCode = 1;
