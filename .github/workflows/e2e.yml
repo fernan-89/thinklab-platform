@@ -284,6 +284,17 @@ jobs:
         timeout-minutes: 15
         run: thinklab-platform/scripts/e2e/gateway-smoke.sh
 
+      # A smoke that counts ledger entries only sees that some are missing. These say why, also when a smoke above failed.
+      - name: A dropped audit entry is reported with its reason
+        timeout-minutes: 2
+        run: thinklab-platform/scripts/e2e/audit-drops.py --provoke
+
+      # Here and not only at the end, because the next step recreates the gateway and its log goes with it.
+      - name: Audit entries the gateway dropped
+        if: always()
+        timeout-minutes: 3
+        run: thinklab-platform/scripts/e2e/audit-drops.py || true
+
       # Last, because it recreates six services with the token security on and leaves them so. The secrets live only in this run.
       - name: Turn the token security on (docker-compose.secured.yml)
         timeout-minutes: 6
@@ -302,6 +313,11 @@ jobs:
       - name: Secured smoke (real tokens, who administers users and identity providers, refresh reuse, revocation, change freeze override, calls between services, what a requester reaches, rate limit)
         timeout-minutes: 5
         run: thinklab-platform/scripts/e2e/secured-smoke.sh
+
+      - name: Audit entries the gateway dropped with the token security on
+        if: always() && env.THINKLAB_CLIENT_SECRET != ''
+        timeout-minutes: 3
+        run: thinklab-platform/scripts/e2e/audit-drops.py || true
 
       - name: Service logs
         if: failure()
