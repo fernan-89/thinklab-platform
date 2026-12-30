@@ -23,6 +23,8 @@ Padrão: **os serviços das primeiras jornadas (ativos, mudanças, descoberta, m
 
 **Prova:** o probe `scripts/e2e/tenant-probe.sh` roda no e2e e mostra os nove como `ok` (`own=200`, `retrieve=404`, `audit-log/retrieve=404` onde há). A lista `LEAKY` está vazia: um vazamento novo em qualquer um deles reprova o job.
 
+**Desde 2026-12-30** o probe não existe mais: a suíte comum (`docs/adr/002`) confere a mesma regra em toda rota com id de todos os serviços, e não só na leitura e na trilha de onze.
+
 **O que o fechamento exigiu além dos serviços:** os smokes (`.sh` e `.ps1`) e o `seed-demo.ps1` passaram a mandar o tenant nas chamadas por id; a suite Postman do asset-registry, que ativa um tipo no ci-type-catalog, também.
 
 ### Grupos B e C, lidos caso a caso (2026-11-20)

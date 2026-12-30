@@ -102,6 +102,8 @@ test('a published route that is never accepted is a problem, unless the rules sa
   const { problems, notes, reached, published } = await builtWith([known('PUT /r/v1/{}/close')]);
   assert.deepEqual([problems, notes, reached, published], [[], [], 1, 2]);
   assert.match((await builtWith([known('PUT /r/v1/{}/close', 'GET /r/v1/status/{}/retrieve')])).notes[0], /is reached now/);
+  const list = await build('it-r', BASE, run(sent('GET', '/r/v1/rule/retrieve')), rules(), async () => yaml(['/r/v1/{id}/retrieve', 'get'], ['/r/v1/rule/retrieve', 'get']));
+  assert.match(list.problems[0], /no request to GET \/r\/v1\/\{\}\/retrieve is accepted/, 'a word of the address is not an id');
   assert.match((await builtWith([known('PUT /r/v1/{}/close', 'GET /r/v1/gone')])).problems[0], /does not publish GET \/r\/v1\/gone/);
   assert.match((await builtWith([known('PUT /r/v1/{}/close')], [{ service: 'it-r', rule: 'requester', routes: ['GET /x'], why: '' }])).problems[0], /requester on GET \/x applies to nothing/);
   assert.deepEqual((await builtWith([known('PUT /r/v1/{}/close'), { service: 'another', routes: ['GET /x'], why: '' }])).problems, []);

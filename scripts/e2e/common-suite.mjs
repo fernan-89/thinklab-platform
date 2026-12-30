@@ -32,11 +32,10 @@ const withHeader = (request, name, value) => ({
 });
 const withSegment = (request, index, value) => ({ ...request, path: request.path.map((segment, i) => (i === index ? value : segment)) });
 const idsOf = (request) => request.path.flatMap((segment, i) => (UUID.test(segment) ? [i] : []));
-/** A route as the service publishes it takes any value where the address has {}: `GET /status/{}` is reached by `GET /status/ACTIVE`. */
-const matches = (published, reached) => {
-  const pattern = published.split('/'), route = reached.split('/');
-  return pattern.length === route.length && pattern.every((segment, i) => segment === route[i] || segment === '{}');
-};
+const fits = (pattern, route) => pattern.length === route.length && pattern.every((segment, i) => segment === route[i] || segment === '{}');
+
+/** The published route a request went to: the same one or, where the address takes any word, `GET /status/{}` for `GET /status/ACTIVE`. */
+const publishedFor = (route, published) => (published.includes(route) ? route : published.find((p) => fits(p.split('/'), route.split('/'))));
 const because = (words) => `pm.test('It says why: ${words}', () => pm.expect(pm.response.json().detail).to.include('${words}'));`;
 const NO_SUCH_ITEM = "pm.test('It is the item that is not there, not the address', () => pm.expect(pm.response.json().error_code).to.not.match(/^ERR-HTTP/));";
 const templateOf = (path) => `/${path.map((segment) => (UUID.test(segment) || /^\{.*\}$/.test(segment) ? '{}' : segment)).join('/')}`;
@@ -169,19 +168,19 @@ export async function build(service, baseUrl, run, rules, readOpenApi = openApiO
   const { checks, unused } = applyExceptions(all, own);
   const problems = unused.map((e) => `the exception ${e} applies to nothing: take it out of common-suite.json`);
 
-  const reached = requests.map((r) => r.route);
   const published = publishedRoutes(await readOpenApi(baseUrl));
+  const reached = new Set(requests.map((r) => publishedFor(r.route, published)));
   const known = rules.notReached.filter((r) => r.service === service).flatMap((r) => r.routes);
   const notes = [];
   problems.push(...malformedRefusals(run));
   for (const route of published) {
-    const isReached = reached.some((r) => matches(route, r));
+    const isReached = reached.has(route);
     if (!isReached && !known.includes(route)) problems.push(`no request to ${route} is accepted in the suite of the service: add one, or say why in common-suite.json`);
     // Not a failure: the suite is in another repository, and its change arrives first.
     if (isReached && known.includes(route)) notes.push(`${route} is reached now: take it out of notReached in common-suite.json`);
   }
   for (const route of known) if (!published.includes(route)) problems.push(`the service does not publish ${route}: take it out of notReached in common-suite.json`);
-  return { collection: collectionOf(service, baseUrl, checks), checks, problems, notes, reached: reached.length, published: published.length };
+  return { collection: collectionOf(service, baseUrl, checks), checks, problems, notes, reached: requests.length, published: published.length };
 }
 
 const answerOf = (response) => (response?.stream ? Buffer.from(response.stream.data ?? response.stream).toString('utf8') : '');
