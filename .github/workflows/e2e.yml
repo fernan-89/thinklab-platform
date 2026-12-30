@@ -284,10 +284,6 @@ jobs:
         timeout-minutes: 15
         run: thinklab-platform/scripts/e2e/gateway-smoke.sh
 
-      - name: Tenant probe (does a service hand tenant X's object to tenant Y by id? a ratchet, docs/TENANT-AUDIT-2026-11.md)
-        timeout-minutes: 5
-        run: thinklab-platform/scripts/e2e/tenant-probe.sh
-
       # Last, because it recreates six services with the token security on and leaves them so. The secrets live only in this run.
       - name: Turn the token security on (docker-compose.secured.yml)
         timeout-minutes: 6

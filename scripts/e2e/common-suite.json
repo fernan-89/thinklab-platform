@@ -99,20 +99,7 @@
         "GET /it-alerting/v1/{}/retrieve",
         "GET /it-alerting/v1/{}/audit-log/retrieve"
       ], "why": "needs an outage that raised an alert: alerting-smoke.sh" },
-    { "service": "it-hardware-maintenance", "routes": ["GET /it-hardware-maintenance/v1/retrieve"],
-      "why": "not in the suite of the service yet" },
-    { "service": "it-ipam", "routes": ["PUT /it-ipam/v1/{}/control/reactivate"],
-      "why": "not in the suite of the service yet" },
-    { "service": "it-problem-management", "routes": ["PUT /it-problem-management/v1/{}/control/cancel"],
-      "why": "not in the suite of the service yet" },
-    { "service": "it-service-request", "routes": ["GET /it-service-request/v1/catalog/{}/audit-log/retrieve"],
-      "why": "not in the suite of the service yet" },
-    { "service": "it-topology-graph", "routes": [
-        "PUT /it-topology-graph/v1/{}/control/reactivate",
-        "GET /it-topology-graph/v1/edge/{}/retrieve",
-        "GET /it-topology-graph/v1/edge/{}/audit-log/retrieve"
-      ], "why": "not in the suite of the service yet" },
     { "service": "site-reference-data-directory", "routes": ["PUT /site-reference-data-directory/v1/{}/building/{}/room/{}/rack/{}/control/activate"],
-      "why": "not in the suite of the service yet" }
+      "why": "always refused: a rack that was decommissioned does not come back (409, in the suite of the service)" }
   ]
 }
