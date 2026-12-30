@@ -253,16 +253,21 @@ try {
     $dead = (Invoke-Api POST "$ext/connection/initiate" $staff $deadBody).Body.id
     $down = New-Incident 'Provider is down'
     $failedLink = Link-Of $dead 'INCIDENT' $down
-    Assert-Equal 'an unreachable provider is a 502 ERR-ETK-00502' "$($failedLink.Status)/$($failedLink.Body.error_code)" '502/ERR-ETK-00502'
+    Assert-Equal 'an unreachable provider is a 503 ERR-DEPENDENCY-00503, to try again' "$($failedLink.Status)/$($failedLink.Body.error_code)" '503/ERR-DEPENDENCY-00503'
     $failures = @((Invoke-Api GET "$ext/retrieve?connectionId=$dead&status=FAILED" $staff).Body)
     Assert-Equal 'the link is saved FAILED, with a short error and no ticket' "$($failures.Count)/$([bool]$failures[0].lastError)/$([bool]$failures[0].externalId)" '1/True/False'
     Assert-Equal 'the address is fixed (an update), then a sync creates the ticket' (Invoke-Api PUT "$ext/connection/$dead/update" $staff (Merge-Body $deadBody @{ baseUrl = "$TicketingInternalUrl/jira" })).Status 204
     $retried = Invoke-Api PUT "$ext/$($failures[0].id)/sync/execute" $staff
     Assert-Equal 'the retry made the ticket and the link is LINKED' "$($retried.Status)/$($retried.Body.status)/$([bool]$retried.Body.externalId)" '200/LINKED/True'
-    [void](Mock POST '/__mock/fail' @{ count = 1; status = 500; echo = $true })
+    [void](Mock POST '/__mock/fail' @{ count = 1; status = 403; echo = $true })
     $refused = Link-Of $jira 'INCIDENT' (New-Incident 'The provider refuses')
     Assert-Equal 'a provider that refuses is a 502, and its answer (which echoed our credentials) is not relayed' "$($refused.Status)/$(($refused.Raw -notmatch 'echoed') -and ($refused.Raw -notmatch $jiraAuthValue))" '502/True'
-    Assert-Equal 'the message names the operation and the status' ("$($refused.Body.detail)" -match 'HTTP 500') $true
+    Assert-Equal 'the message names the operation and the status' ("$($refused.Body.detail)" -match 'HTTP 403') $true
+    [void](Mock POST '/__mock/fail' @{ count = 1; status = 500; echo = $true })
+    $broken = Link-Of $jira 'INCIDENT' (New-Incident 'The provider fails')
+    Assert-Equal 'a provider that fails on its side is a 503 too, and nothing of its answer is relayed' "$($broken.Status)/$($broken.Body.error_code)/$(($broken.Raw -notmatch 'echoed') -and ($broken.Raw -notmatch $jiraAuthValue))" '503/ERR-DEPENDENCY-00503/True'
+    $brokenLinks = @((Invoke-Api GET "$ext/retrieve?connectionId=$jira&status=FAILED" $staff).Body)
+    Assert-Equal 'the link keeps the operation and the status' ([bool]($brokenLinks | Where-Object { "$($_.lastError)" -match 'HTTP 500' })) $true
 
     # 9. Disabled connections and detached links.
     $toggle = (Invoke-Api POST "$ext/connection/initiate" $staff (Merge-Body $jiraBody @{ name = 'Toggle' })).Body.id
