@@ -74,7 +74,7 @@ Cada um precisa de 3 a 4 perguntas de desenho suas antes de começar (como fizem
 
 ## Fase 4 — Jornada 16 (só depois do contrato de 1.1)
 
-- **Servidor MCP:** com o contrato uniforme ele expõe todos os registros de uma vez (buscar, explicar impacto, rascunhar mudança). G.
+- **Servidor MCP:** com o contrato uniforme ele expõe todos os registros de uma vez (buscar, explicar impacto, rascunhar mudança). G. Primeira versão, só de consulta: `micronaut-platform-mcp-service` (ADR-001 de lá), com chave de acesso por pessoa. Ficam para depois: rascunhar mudança, entrar sem chave (OAuth) e a versão mais nova do protocolo.
 - **CLI e provider Terraform:** gerados a partir do mesmo contrato e das OpenAPI. G.
 - **Instaladores** (Docker, LXC, bare metal): a base já existe (`install.sh`, edições). M.
 

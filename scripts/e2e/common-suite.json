@@ -26,7 +26,8 @@
     { "service": "party-authentication", "rule": "no-organisation", "routes": [
         "POST /party-authentication/v1/session/initiate",
         "POST /party-authentication/v1/session/refresh",
-        "POST /party-authentication/v1/session/revoke"
+        "POST /party-authentication/v1/session/revoke",
+        "POST /party-authentication/v1/token/access-key"
       ], "why": "the credential, or the session, says whose it is" },
     { "service": "party-authentication", "rule": "no-organisation", "routes": [
         "GET /party-authentication/v1/session/revoked",
