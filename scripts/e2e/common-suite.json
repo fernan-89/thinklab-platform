@@ -1,0 +1,8 @@
+{
+  "staffOnly": [
+    "it-alerting", "it-backup-registry", "it-capacity-registry", "it-cloud-cost", "it-cloud-inventory", "it-dr-registry", "it-external-ticketing",
+    "it-health-monitoring", "it-install-kit", "it-ipam", "it-license-registry", "it-patch-registry", "it-problem-management", "it-procurement", "it-vendor-registry"
+  ],
+  "exceptions": [],
+  "notReached": []
+}
