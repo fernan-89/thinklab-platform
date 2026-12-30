@@ -87,6 +87,8 @@ jobs:
           }
           Write-Output "$($files.Count) scripts, $bad that do not parse"
           if ($bad -gt 0) { exit 1 }
+      - name: The common suite builds the right checks
+        run: node --test scripts/e2e/common-suite.test.mjs
       - name: The new scripts parse
         run: |
           for script in scripts/stack/edition.sh scripts/stack/homelab.sh scripts/stack/seed-starter-pack.sh scripts/connectors/netdata-sync.sh \

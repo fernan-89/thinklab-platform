@@ -12,7 +12,8 @@
 // Each request the service accepted (2xx) in its own suite is repeated with one thing wrong, and has to be refused: as another organisation,
 // with an id nobody has, with an id that is not one, without the organisation, without who is asking, as a requester. The requests are the ones
 // newman sent, with the ids of that run, so there is no second description of the service to keep: a route that enters the suite of the service
-// enters here. A route the service publishes and its suite never gets accepted is an error, unless RULES says why.
+// enters here. A route the service publishes and its suite never gets accepted is an error, unless RULES says why. So is one that needs no
+// organisation. Every refusal, in the suite of the service and in this one, has to be a problem document.
 import { randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -31,6 +32,13 @@ const withHeader = (request, name, value) => ({
 });
 const withSegment = (request, index, value) => ({ ...request, path: request.path.map((segment, i) => (i === index ? value : segment)) });
 const idsOf = (request) => request.path.flatMap((segment, i) => (UUID.test(segment) ? [i] : []));
+/** A route as the service publishes it takes any value where the address has {}: `GET /status/{}` is reached by `GET /status/ACTIVE`. */
+const matches = (published, reached) => {
+  const pattern = published.split('/'), route = reached.split('/');
+  return pattern.length === route.length && pattern.every((segment, i) => segment === route[i] || segment === '{}');
+};
+const because = (words) => `pm.test('It says why: ${words}', () => pm.expect(pm.response.json().detail).to.include('${words}'));`;
+const NO_SUCH_ITEM = "pm.test('It is the item that is not there, not the address', () => pm.expect(pm.response.json().error_code).to.not.match(/^ERR-HTTP/));";
 const templateOf = (path) => `/${path.map((segment) => (UUID.test(segment) || /^\{.*\}$/.test(segment) ? '{}' : segment)).join('/')}`;
 
 /** The requests of a newman run that this service accepted, one per route: the one with the fewest query parameters, the first of them. */
@@ -42,7 +50,7 @@ export function acceptedRequests(run, baseUrl) {
     if (request.url.host.join('.') !== hostname || (request.url.port ?? '80') !== (port || '80') || INFRASTRUCTURE.has(request.url.path[0])) continue;
     const accepted = {
       method: request.method, path: request.url.path, query: request.url.query.filter((q) => !q.disabled).map(({ key, value }) => ({ key, value })),
-      headers: request.header.filter((h) => !h.system && !PER_REQUEST.has(h.key.toLowerCase())).map(({ key, value }) => ({ key, value })),
+      headers: request.header.filter((h) => (!h.system || h.key === 'Content-Type') && !PER_REQUEST.has(h.key.toLowerCase())).map(({ key, value }) => ({ key, value })),
       body: request.body?.raw, answer: answerOf(response),
     };
     accepted.route = `${accepted.method} ${templateOf(accepted.path)}`;
@@ -60,22 +68,21 @@ export function checksOf(accepted, staffOnly, stranger = randomUUID()) {
   const organisation = header(accepted, 'X-Tenant-Id');
   const writes = accepted.method !== 'GET';
 
-  if (organisation && ids.length) add('other-organisation', 'another organisation finds nothing', withHeader(accepted, 'X-Tenant-Id', stranger), 404);
+  if (organisation && ids.length) add('other-organisation', 'another organisation finds nothing', withHeader(accepted, 'X-Tenant-Id', stranger), 404, [NO_SUCH_ITEM]);
   if (organisation && !ids.length && !writes) {
     const ours = [...new Set(accepted.answer.match(UUIDS) ?? [])].slice(0, 50);
-    add('other-organisation', 'another organisation sees nothing of ours', withHeader(accepted, 'X-Tenant-Id', stranger), 200,
+    add('other-organisation', 'another organisation sees nothing of ours', withHeader(accepted, 'X-Tenant-Id', stranger), [200, 404],
       [`pm.test('Nothing of ours', () => pm.expect(${JSON.stringify(ours)}.filter((id) => pm.response.text().includes(id))).to.be.empty);`]);
   }
   ids.forEach((index, n) => {
     const which = ids.length > 1 ? ` (id ${n + 1} of ${ids.length})` : '';
-    add('unknown-id', `an id nobody has${which}`, withSegment(accepted, index, NOBODY), 404);
-    add('malformed-id', `an id that is not one${which}`, withSegment(accepted, index, 'not-a-uuid'), 400);
+    add('unknown-id', `an id nobody has${which}`, withSegment(accepted, index, NOBODY), 404, [NO_SUCH_ITEM]);
+    add('malformed-id', `an id that is not one${which}`, withSegment(accepted, index, 'not-a-uuid'), 400, [because('not in the format')]);
   });
-  if (organisation) {
-    add('no-organisation', 'without the organisation', withHeader(accepted, 'X-Tenant-Id'), 400);
-    add('malformed-organisation', 'an organisation that is not an id', withHeader(accepted, 'X-Tenant-Id', 'not-a-uuid'), 400);
-  }
-  if (writes && header(accepted, 'X-Executor')) add('no-executor', 'without who is asking', withHeader(accepted, 'X-Executor'), 400);
+  // Also when the accepted request had none: a route that answers without an organisation has to be an exception, with its reason.
+  add('no-organisation', 'without the organisation', withHeader(accepted, 'X-Tenant-Id'), 400, [because('X-Tenant-Id')]);
+  if (organisation) add('malformed-organisation', 'an organisation that is not an id', withHeader(accepted, 'X-Tenant-Id', 'not-a-uuid'), 400, [because('not in the format')]);
+  if (writes && header(accepted, 'X-Executor')) add('no-executor', 'without who is asking', withHeader(accepted, 'X-Executor'), 400, [because('X-Executor')]);
   if (staffOnly) add('requester', 'a requester is refused', withHeader(accepted, 'X-Role', 'REQUESTER'), 403);
   if (accepted.path.at(-2) === 'promises') {
     for (const [key, value] of PROMISES_LIMITS) add('promises-limits', `${key}=${value}`, { ...accepted, query: [{ key, value }] }, 400);
@@ -104,16 +111,19 @@ const infrastructure = [
   ['documentation', ['swagger-ui', 'index.html'], ["pm.test('It is the page of the API', () => pm.expect(pm.response.text()).to.include('swagger-ui'));"]],
 ].map(([rule, path, test]) => ({ rule, route: `GET /${path.join('/')}`, name: `GET /${path.join('/')}`, request: { method: 'GET', path, query: [], headers: [] }, expect: 200, test }));
 
-/** The checks with the exceptions of RULES applied. An exception says what the service answers instead, so the day it changes the check fails. */
+/**
+ * The checks with the exceptions of RULES applied. An exception that says what the service answers instead is still checked, so it cannot
+ * outlive its reason; one that says nothing leaves the check out. `unused` has a line for each route of an exception that applies to nothing.
+ */
 export function applyExceptions(checks, exceptions) {
   const used = new Set();
   const result = checks.map((check) => {
-    const exception = exceptions.find((e) => (e.route ?? check.route) === check.route && [e.rule].flat().includes(check.rule));
+    const exception = exceptions.find((e) => e.rule === check.rule && e.routes.includes(check.route));
     if (!exception) return check;
-    used.add(exception);
+    used.add(`${exception.rule} on ${check.route}`);
     return exception.answers === undefined ? null : { ...check, name: `${check.name} (exception: ${exception.why})`, expect: exception.answers, test: [] };
   }).filter(Boolean);
-  return { checks: result, unused: exceptions.filter((e) => !used.has(e)) };
+  return { checks: result, unused: exceptions.flatMap((e) => e.routes.map((route) => `${e.rule} on ${route}`)).filter((e) => !used.has(e)) };
 }
 
 /** The routes of an OpenAPI document as Micronaut writes it: `METHOD /path/{}`, without a YAML library. */
@@ -157,22 +167,46 @@ export async function build(service, baseUrl, run, rules, readOpenApi = openApiO
   const requests = acceptedRequests(run, baseUrl);
   const all = [...infrastructure, ...requests.flatMap((r) => checksOf(r, rules.staffOnly.includes(service))), ...deletesOf(requests)];
   const { checks, unused } = applyExceptions(all, own);
-  const problems = unused.map((e) => `the exception ${[e.rule].flat().join(', ')} on ${e.route ?? 'every route'} applies to nothing: take it out of common-suite.json`);
+  const problems = unused.map((e) => `the exception ${e} applies to nothing: take it out of common-suite.json`);
 
-  const reached = new Set(requests.map((r) => r.route));
+  const reached = requests.map((r) => r.route);
   const published = publishedRoutes(await readOpenApi(baseUrl));
-  const allowed = new Map(rules.notReached.filter((r) => r.service === service).map((r) => [r.route, r.why]));
+  const known = rules.notReached.filter((r) => r.service === service).flatMap((r) => r.routes);
+  const notes = [];
+  problems.push(...malformedRefusals(run));
   for (const route of published) {
-    if (!reached.has(route) && !allowed.has(route)) problems.push(`no request to ${route} is accepted in the suite of the service: add one, or say why in common-suite.json`);
+    const isReached = reached.some((r) => matches(route, r));
+    if (!isReached && !known.includes(route)) problems.push(`no request to ${route} is accepted in the suite of the service: add one, or say why in common-suite.json`);
+    // Not a failure: the suite is in another repository, and its change arrives first.
+    if (isReached && known.includes(route)) notes.push(`${route} is reached now: take it out of notReached in common-suite.json`);
   }
-  for (const route of allowed.keys()) {
-    if (reached.has(route)) problems.push(`${route} is reached now: take it out of notReached in common-suite.json`);
-    else if (!published.includes(route)) problems.push(`${route} does not exist: take it out of notReached in common-suite.json`);
-  }
-  return { collection: collectionOf(service, baseUrl, checks), checks, problems, reached: reached.size, published: published.length };
+  for (const route of known) if (!published.includes(route)) problems.push(`the service does not publish ${route}: take it out of notReached in common-suite.json`);
+  return { collection: collectionOf(service, baseUrl, checks), checks, problems, notes, reached: reached.length, published: published.length };
 }
 
 const answerOf = (response) => (response?.stream ? Buffer.from(response.stream.data ?? response.stream).toString('utf8') : '');
+
+const PROBLEM_MEMBERS = ['type', 'title', 'detail', 'instance', 'timestamp', 'trace_id'];
+
+/** What is wrong with a refusal as a problem document (RFC 7807, as the kit writes it), or null when nothing is. */
+function malformation({ code, header: headers = [], stream }) {
+  let problem;
+  try { problem = JSON.parse(answerOf({ stream })); } catch { return 'it is not JSON'; }
+  const type = headers.find((h) => h.key.toLowerCase() === 'content-type')?.value ?? '';
+  if (!/^application\/(problem\+)?json\b/.test(type)) return `its content type is ${type || 'missing'}`;
+  if (problem?.status !== code) return `its status is ${problem?.status}`;
+  if (/^ERR-[A-Z]+-00(\d{3})$/.exec(problem.error_code)?.[1] !== String(code)) return `its error_code is ${problem.error_code}`;
+  const missing = PROBLEM_MEMBERS.filter((member) => typeof problem[member] !== 'string' || !problem[member]);
+  return missing.length ? `it has no ${missing.join(', ')}` : null;
+}
+
+/** One line for each refusal (400 and up) of a run that is not a problem document. */
+export function malformedRefusals(run) {
+  return run.run.executions.flatMap(({ item, request, response }) => {
+    const wrong = response?.code >= 400 && request.method !== 'HEAD' ? malformation(response) : null;
+    return wrong ? [`${item.name}: it answered ${response.code}, and ${wrong}: ${answerOf(response).slice(0, 300)}`] : [];
+  });
+}
 
 /** One line for each request of a run with an assertion that failed, or with no answer. */
 export function failuresOf(run) {
@@ -185,7 +219,7 @@ export function failuresOf(run) {
 
 function results([service, runFile]) {
   const run = JSON.parse(readFileSync(runFile, 'utf8'));
-  const failures = failuresOf(run);
+  const failures = [...failuresOf(run), ...malformedRefusals(run)];
   console.log(`${service}: ${run.run.executions.length} common checks, ${failures.length} failed`);
   for (const failure of failures) console.log(`  FAILED ${service}: ${failure}`);
   if (failures.length || !run.run.executions.length) process.exitCode = 1;
@@ -198,6 +232,7 @@ else if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).h
   const result = await build(service, baseUrl, JSON.parse(readFileSync(runFile, 'utf8')), JSON.parse(readFileSync(rulesFile, 'utf8')));
   writeFileSync(out, JSON.stringify(result.collection, null, 2));
   console.log(`${service}: ${result.checks.length} common checks on ${result.reached} routes (the service publishes ${result.published})`);
+  for (const note of result.notes) console.log(`  note ${service}: ${note}`);
   for (const problem of result.problems) console.log(`  PROBLEM ${service}: ${problem}`);
   if (result.problems.length) process.exitCode = 1;
 }
