@@ -168,7 +168,7 @@ With the stack up (either way):
 
 | Script | What it checks |
 |---|---|
-| `scripts/e2e/run-e2e.sh` (`run-e2e.ps1`) | every service's Postman suite (`docs/postman` in each repo), in dependency order, threading the `organisationId` created by the Party Reference Data Directory suite into the others |
+| `scripts/e2e/run-e2e.sh` (`run-e2e.ps1`) | every service's Postman suite (`docs/postman` in each repo), in dependency order, threading the `organisationId` created by the Party Reference Data Directory suite into the others. In bash, after each suite, the rules that are the same for every service run on the routes it reached (`common-suite.mjs`, `docs/adr/002`) |
 | `scripts/e2e/starter-pack-smoke.sh` | the starter pack of alert rules through the gateway: an edition gets its rules (Homelab 2, Team 5, Enterprise 9), each taking the class of its source, a repeat creates nothing, moving up adds only what is missing, a paused rule stays paused, another tenant has none, a wrong call exits 2 |
 | `scripts/e2e/netdata-connector-smoke.sh` | the Netdata connector against a test double of an agent (`mock-netdata.mjs`, started by the script): the node reaches the discovery queue once, a chart becomes a capacity sample (dimensions added up, a factor), a failing chart or an unreachable agent fails only what it must, the token is sent and never printed |
 | `scripts/e2e/dr-smoke.sh` | the DR registry through the gateway (DR registry ADR-030..033): a recovery plan judged when read, a walk through the runbook that counts as a pass but measures nothing, a failover and a full recovery that measure the recovery time and point, twenty reports of one exercise make one, a later pass clears a failure and a late report moves nothing, a backup-restore plan that cannot promise to lose nothing, the runbook as an identifier, a race between two people, staff only, every mutation recorded on the ledger |
@@ -196,7 +196,7 @@ With the stack up (either way):
 | `scripts/e2e/secured-smoke.sh` | the platform with the token security on: real service and user tokens, the calls between services, what a requester reaches, tenant and role taken from the token and never from a header, only an administrator (or a service) administers users and only an administrator manages identity providers and links, refresh reuse as theft, forced logout, change freeze override, rate limit. Recreate nine services with `docker-compose.secured.yml` first (the header of that file has the commands); the e2e workflow runs it last. |
 
 The smokes exist in bash only (`docs/ACTION-PLAN.md`, item 1.4) and run on Linux in the e2e workflow; on Windows they need a bash, such as the one of WSL.
-The bash runners need `newman` on the `PATH` (`npm install -g newman`). Reports (JUnit XML and the
+The bash runners need `newman` on the `PATH` (`npm install -g newman`) and Node 20 or newer. Reports (JUnit XML and the
 exported Postman environments) land in `.e2e/reports/`.
 
 The [`e2e` workflow](.github/workflows/e2e.yml) does all of this on GitHub Actions: it clones
