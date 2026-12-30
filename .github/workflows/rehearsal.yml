@@ -38,7 +38,11 @@ jobs:
           source thinklab-platform/scripts/stack/services.sh
           for entry in "${THINKLAB_SERVICES[@]}"; do
             repo="${entry%%|*}"
-            git clone --quiet --depth 1 "https://github.com/${{ github.repository_owner }}/$repo.git" "$repo"
+            url="https://github.com/${{ github.repository_owner }}/$repo.git"; branch=master
+            for b in chore/common-rules-out fix/site-belongs-to-the-caller fix/missing-unit-is-404 fix/trail-of-unknown-hash; do
+              if git ls-remote --exit-code "$url" "refs/heads/$b" >/dev/null; then branch=$b; break; fi
+            done
+            git clone --quiet --depth 1 -b "$branch" "$url" "$repo"; echo "$branch"
             echo "$repo $(git -C "$repo" rev-parse --short HEAD)"
           done
 
