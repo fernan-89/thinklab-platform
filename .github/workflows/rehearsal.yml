@@ -1,4 +1,5 @@
 name: rehearsal
+# third round: the time limit of the first write of the hash registry
 
 # The whole platform, end to end: every service built from its repository's master, started with
 # docker-compose.yml (MongoDB replica set, NATS JetStream and every service), then exercised with each
