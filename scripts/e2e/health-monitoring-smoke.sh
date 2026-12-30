@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of Journey 14, first service (bash port of health-monitoring-smoke.ps1; health-monitoring ADR-030..033): health monitoring
+# Live proof of Journey 14, first service (health-monitoring ADR-030..033): health monitoring
 # through the platform gateway, against the target double (docker compose --profile health-test): the scheduler probing by itself, a blip
 # that is not an outage, recovery, a TCP target that refuses, a slow one, a redirect that is not followed, the target policy, the summary,
 # staff only, a race, and every mutation on the ledger.

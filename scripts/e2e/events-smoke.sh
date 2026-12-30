@@ -22,8 +22,10 @@ echo "user created: $email (this writes the outbox event)"
 
 for _ in $(seq 1 15); do
   found=$(curl -fsS "$notification_url/retrieve?status=DELIVERED" -H "X-Tenant-Id: $organisation_id" \
-    | python3 -c "import json,sys; print(next((n['subject'] for n in json.load(sys.stdin) if n.get('recipient')=='$email'), ''))")
-  if [[ "$found" == "Welcome to ThinkLab" ]]; then
+    | python3 -c "import json,sys; print(next(('%s/%s/%s' % (n['channel'], n['subject'], 'Ada Lovelace' in n['body']) for n in json.load(sys.stdin) if n.get('recipient')=='$email'), ''))")
+  if [[ -n "$found" ]]; then
+    # On the LOG channel, with the welcome subject, and a body that greets the user by name.
+    [[ "$found" == "LOG/Welcome to ThinkLab/True" ]] || { echo "the welcome notification is $found, expected LOG/Welcome to ThinkLab/True" >&2; exit 1; }
     echo "welcome notification DELIVERED to $email"
     exit 0
   fi

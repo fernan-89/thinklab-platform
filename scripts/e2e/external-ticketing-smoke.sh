@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of Journey 12, fifth service (bash port of external-ticketing-smoke.ps1; connector ADR-030..033): the ServiceNow and Jira
+# Live proof of Journey 12, fifth service (connector ADR-030..033): the ServiceNow and Jira
 # connector through the platform gateway, against the ticketing double (docker compose --profile ticketing-test): a connection that names
 # its secrets, a real incident linked to a Jira ticket, both directions of the sync, the echo of its own pushes ignored, the platform
 # winning a conflict, the webhook proving its caller, a ServiceNow connection with a real problem, a provider that is down or refuses,

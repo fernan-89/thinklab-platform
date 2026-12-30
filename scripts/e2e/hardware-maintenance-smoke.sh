@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# The WorkOrder <-> Asset event integration end to end against the running stack (bash port of
-# hardware-maintenance-smoke.ps1): starting a repair moves the Asset into MAINTENANCE and passing quality
-# check moves it back to DEPLOYED, both through NATS JetStream with no synchronous call between the two
+# The WorkOrder <-> Asset event integration end to end against the running stack: starting a repair
+# moves the Asset into MAINTENANCE and passing quality check moves it back to DEPLOYED, both through NATS JetStream with no synchronous call between the two
 # services. Postman can't prove this: it never observes the Asset's own state.
 set -euo pipefail
 org_api="${ORG_URL:-http://localhost:8081}/party-reference-data-directory/v1"
@@ -44,8 +43,10 @@ echo "asset $asset_id is DEPLOYED"
 
 # Filed by the requester (self-service), then triaged, scheduled and started: control/start publishes repair-started.
 requester=$(uuid)
-wo_id=$(curl -sS -X POST "$wo_api/initiate" -H "X-Executor: $requester" -H 'X-Role: REQUESTER' -H "X-Tenant-Id: $tenant" \
-  -H 'Content-Type: application/json' -d "{\"assetId\":\"$asset_id\",\"title\":\"Laptop wont boot\",\"symptom\":\"Black screen on power-on\",\"type\":\"CORRECTIVE\"}" | json "['id']")
+work_order=$(curl -sS -X POST "$wo_api/initiate" -H "X-Executor: $requester" -H 'X-Role: REQUESTER' -H "X-Tenant-Id: $tenant" \
+  -H 'Content-Type: application/json' -d "{\"assetId\":\"$asset_id\",\"title\":\"Laptop wont boot\",\"symptom\":\"Black screen on power-on\",\"type\":\"CORRECTIVE\"}")
+wo_id=$(json "['id']" <<<"$work_order")
+[[ "$(json "['requesterId']" <<<"$work_order")" == "$requester" ]] || { echo "the requester of the work order is not the caller: $work_order" >&2; exit 1; }
 echo "work order filed: $wo_id"
 call PUT "$wo_api/$wo_id/triage" '{"priority":"P1"}' "X-Tenant-Id: $tenant" >/dev/null
 call PUT "$wo_api/$wo_id/schedule" "" "X-Tenant-Id: $tenant" >/dev/null

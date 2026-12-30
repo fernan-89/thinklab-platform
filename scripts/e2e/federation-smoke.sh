@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of Journey 13b (bash port of federation-smoke.ps1): a person signs in through an OpenID Connect provider and ends up with
+# Live proof of Journey 13b: a person signs in through an OpenID Connect provider and ends up with
 # the SAME kind of session a password login gives, with the refresh token in an HttpOnly cookie that page scripts can never read.
 # Plays the BROWSER itself (no automatic redirects). Needs the stack up with the OIDC provider double (docker compose --profile sso-test):
 # the federation service reaches it as IDP_ISSUER (http://mock-oidc:9000), this script as IDP_URL (http://localhost:9000).

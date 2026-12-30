@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Live proof of it-change-management's two synchronous cross-service integrations (bash port of
-# change-management-smoke.ps1, ADR-032 of that service): a NORMAL change routed to CAB and resolved
-# APPROVED by a real quorum on workflow-approval-service, an EMERGENCY change vetoed REJECTED by a
+# Live proof of it-change-management's two synchronous cross-service integrations (ADR-032 of that
+# service): a NORMAL change routed to CAB and resolved APPROVED by a real quorum on workflow-approval-service, an EMERGENCY change vetoed REJECTED by a
 # single ECAB decision, and a real scheduling collision surfaced by operation-window-service's existing
 # collision detection (ADR-033).
 #
@@ -102,6 +101,7 @@ check_status 'route-for-approval (ASSESSED -> CAB_REVIEW)' 204 "$(api PUT "$chg_
 
 after_routing=$(api GET "$chg_api/$normal_id/retrieve")
 check_equal 'status after routing is CAB_REVIEW' CAB_REVIEW "$(api_body "$after_routing" | json "['status']")"
+check_equal 'the approval request is recorded on the change' True "$(api_body "$after_routing" | json ".get('approvalRequestId') is not None")"
 
 decision_1=$(api PUT "$chg_api/$normal_id/approval/capture" '{"outcome":"APPROVE","comment":"Looks fine"}' "X-Executor: $cab_approver_1")
 check_status 'decision 1/2 captured (still CAB_REVIEW)' 200 "$decision_1"
@@ -118,6 +118,7 @@ check_status 'schedule (APPROVED -> SCHEDULED, reserves a real operation-window)
 
 after_scheduling=$(api GET "$chg_api/$normal_id/retrieve")
 check_equal 'status after scheduling is SCHEDULED' SCHEDULED "$(api_body "$after_scheduling" | json "['status']")"
+check_equal 'the operation window is recorded on the change' True "$(api_body "$after_scheduling" | json ".get('operationWindowId') is not None")"
 
 check_status 'control/start (SCHEDULED -> IN_PROGRESS)' 204 "$(api PUT "$chg_api/$normal_id/control/start")"
 check_status 'complete (IN_PROGRESS -> IMPLEMENTED)' 204 "$(api PUT "$chg_api/$normal_id/complete" '{"implementationNotes":"Firmware updated, verified"}')"

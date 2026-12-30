@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of Journey 9 (bash port of billing-smoke.ps1): plans, subscriptions and the entitlement lookup through the platform
+# Live proof of Journey 9: plans, subscriptions and the entitlement lookup through the platform
 # gateway, with the gateway recording every subscription mutation on the compliance ledger.
 # Needs the stack up (docker-compose.yml starts subscription-billing, routes it through the gateway and turns the ledger recording on).
 set -uo pipefail

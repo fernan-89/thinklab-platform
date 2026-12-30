@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of Journey 15, third service (bash port of ipam-smoke.ps1; ipam ADR-030..033): IP address management through the platform gateway.
+# Live proof of Journey 15, third service (ipam ADR-030..033): IP address management through the platform gateway.
 # A subnet is judged when read (OK, nearly full, full), an overlapping subnet is refused and of twenty overlapping creations at once exactly one
 # survives, an address is held once (twenty requests for one address give one winner), twenty requests for the next free address at once all get
 # a different one, a released address is handed out again, a retired subnet takes no address and cannot come back over a range taken meanwhile,

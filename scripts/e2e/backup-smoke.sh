@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of Journey 14, third service (bash port of backup-smoke.ps1; backup-registry ADR-030..033): the backup registry through the
+# Live proof of Journey 14, third service (backup-registry ADR-030..033): the backup registry through the
 # platform gateway. A policy is judged when read, a run is a fact, twenty simultaneous reports of one run make one run, the summary only moves
 # forward whatever the order of the reports, a failure reason is never free text, two people pausing at once get one winner, staff only, the
 # tenant, and every mutation on the ledger without anything a tool said.

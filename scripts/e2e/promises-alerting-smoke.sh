@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of alerting on broken promises (bash port of promises-alerting-smoke.ps1; alerting ADR-037): alerting through the platform gateway
+# Live proof of alerting on broken promises (alerting ADR-037): alerting through the platform gateway
 # against the REAL patch, capacity and backup registries and the REAL incident service. A rule watches a registry; an overdue patch and a CRITICAL
 # disk each open ONE alert and ONE incident that says a promise is not being kept, with a fixed error code; a second evaluation opens nothing; a
 # registry no active rule watches is not judged (a backup that never ran opens nothing); a rule for one policy covers only that policy; the promise

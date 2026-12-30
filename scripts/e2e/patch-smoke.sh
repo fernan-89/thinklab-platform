@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live proof of Journey 14, fourth service (bash port of patch-smoke.ps1; patch-registry ADR-030..033): the patch registry through the platform
+# Live proof of Journey 14, fourth service (patch-registry ADR-030..033): the patch registry through the platform
 # gateway. A policy is judged when read, twenty simultaneous reports of one patch make one finding, an applied patch is never reopened by being
 # reported again, a waiver has a fixed reason and runs out by itself, nothing in a tool's own words is kept or repeated, two people waiving at once
 # get one winner, staff only, the tenant, and every mutation on the ledger.
