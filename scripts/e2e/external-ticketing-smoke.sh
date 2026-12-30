@@ -236,7 +236,7 @@ dead_body=$(merge "$jira_body" "{\"name\":\"Jira, nobody home\",\"baseUrl\":\"${
 dead=$(stb POST "$ext/connection/initiate" "$dead_body" | json "['id']")
 down=$(new_incident 'Provider is down')
 failed_link=$(link "$dead" INCIDENT "$down")
-check_equal 'an unreachable provider is a 502 ERR-ETK-00502' '502/ERR-ETK-00502' "$(api_status "$failed_link")/$(api_body "$failed_link" | json "['error_code']")"
+check_equal 'an unreachable provider is a 503 ERR-DEPENDENCY-00503, to try again' '503/ERR-DEPENDENCY-00503' "$(api_status "$failed_link")/$(api_body "$failed_link" | json "['error_code']")"
 failures=$(stb GET "$ext/retrieve?connectionId=$dead&status=FAILED")
 check_equal 'the link is saved FAILED, with a short error and no ticket' '1/True/False' \
   "$(python3 -c "import json,sys; d=json.load(sys.stdin); print('%d/%s/%s' % (len(d), bool(d[0].get('lastError')), bool(d[0].get('externalId'))))" <<<"$failures")"
@@ -244,11 +244,17 @@ failed_id=$(json "[0]['id']" <<<"$failures")
 check_equal 'the address is fixed (an update), then a sync creates the ticket' 204 "$(st PUT "$ext/connection/$dead/update" "$(merge "$dead_body" "{\"baseUrl\":\"$ticketing_internal/jira\"}")")"
 retried=$(api PUT "$ext/$failed_id/sync/execute" "" "${staff[@]}")
 check_equal 'the retry made the ticket and the link is LINKED' '200/LINKED/True' "$(api_status "$retried")/$(api_body "$retried" | json "['status']")/$(api_body "$retried" | python3 -c "import json,sys; print(bool(json.load(sys.stdin).get('externalId')))")"
-mock POST /__mock/fail '{"count":1,"status":500,"echo":true}' > /dev/null
+mock POST /__mock/fail '{"count":1,"status":403,"echo":true}' > /dev/null
 refused=$(link "$jira" INCIDENT "$(new_incident 'The provider refuses')")
 check_equal 'a provider that refuses is a 502, and its answer (which echoed our credentials) is not relayed' '502/True' \
   "$(api_status "$refused")/$(truth bash -c '[[ "$1" != *echoed* && "$1" != *'"$jira_auth_value"'* ]]' _ "$(api_body "$refused")")"
-check_equal 'the message names the operation and the status' True "$(truth bash -c '[[ "$1" == *"HTTP 500"* ]]' _ "$(api_body "$refused")")"
+check_equal 'the message names the operation and the status' True "$(truth bash -c '[[ "$1" == *"HTTP 403"* ]]' _ "$(api_body "$refused")")"
+mock POST /__mock/fail '{"count":1,"status":500,"echo":true}' > /dev/null
+broken=$(link "$jira" INCIDENT "$(new_incident 'The provider fails')")
+check_equal 'a provider that fails on its side is a 503 too, and nothing of its answer is relayed' '503/ERR-DEPENDENCY-00503/True' \
+  "$(api_status "$broken")/$(api_body "$broken" | json "['error_code']")/$(truth bash -c '[[ "$1" != *echoed* && "$1" != *'"$jira_auth_value"'* ]]' _ "$(api_body "$broken")")"
+check_equal 'the link keeps the operation and the status' True \
+  "$(stb GET "$ext/retrieve?connectionId=$jira&status=FAILED" | python3 -c "import json,sys; print(any('HTTP 500' in (link.get('lastError') or '') for link in json.load(sys.stdin)))")"
 
 # 9. Disabled connections and detached links.
 toggle=$(stb POST "$ext/connection/initiate" "$(merge "$jira_body" '{"name":"Toggle"}')" | json "['id']")
