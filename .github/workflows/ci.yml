@@ -89,6 +89,8 @@ jobs:
           if ($bad -gt 0) { exit 1 }
       - name: The common suite builds the right checks
         run: node --test scripts/e2e/common-suite.test.mjs
+      - name: The report of dropped audit entries reads the logs right
+        run: python3 scripts/e2e/audit-drops.py --self-test
       - name: The new scripts parse
         run: |
           for script in scripts/stack/edition.sh scripts/stack/homelab.sh scripts/stack/seed-starter-pack.sh scripts/connectors/netdata-sync.sh \
