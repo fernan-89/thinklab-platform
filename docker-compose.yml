@@ -613,6 +613,8 @@ services:
       JAVA_TOOL_OPTIONS: ${THINKLAB_GATEWAY_JAVA_OPTS:-}
       THINKLAB_JWKS_URL: http://party-authentication:8080/party-authentication/v1/.well-known/jwks.json
       THINKLAB_REVOCATION_URL: http://party-authentication:8080/party-authentication/v1/session/revoked
+      # Where it gets the token for its own calls, to the ledger and to billing (gateway ADR-028).
+      THINKLAB_TOKEN_URL: http://party-authentication:8080/party-authentication/v1/token/service
       GATEWAY_PARTY_AUTHENTICATION_URL: http://party-authentication:8080
       GATEWAY_PARTY_REFERENCE_URL: http://party-reference-data-directory:8080
       GATEWAY_IT_ASSET_URL: http://it-asset-registry:8080

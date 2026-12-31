@@ -19,6 +19,10 @@ incidents="$gateway/it-incident-management/v1"
 catalog_direct="${CATALOG_URL:-http://localhost:8093}/ci-type-catalog/v1"
 hash_direct="${HASH_URL:-http://localhost:8080}/hash-token-registry/v1"
 federation="$gateway/identity-federation/v1"
+ledger="$gateway/compliance-audit-ledger/v1"
+ledger_direct="${LEDGER_URL:-http://localhost:8094}/compliance-audit-ledger/v1"
+gated="${GATED_URL:-http://localhost:8188}"
+billing="$gated/subscription-billing/v1"
 password='A-genuinely-long-passphrase-1'
 checks=0
 failed=0
@@ -272,7 +276,38 @@ echo '== 11. One format for every error (kit ADR-007)'
 req GET "$assets/there-is-nothing-here" '' "$(bearer "$admin")"
 check_equal 'an address that does not exist has a code and a trace' '404 ERR-HTTP-00404 True' "$status $(json "['error_code']" <<<"$body") $(json "['trace_id'] != ''" <<<"$body")"
 
-echo '== 12. The rate limit (docker-compose.secured.yml sets a burst of 5)'
+echo '== 12. The gateway says who it is on its own calls, to the ledger and to billing (gateway ADR-028)'
+req GET "$ledger_direct/retrieve" '' "$tenant"
+check_refused_token 'the ledger refuses a call without a token'
+# What the administrator did in section 3 and what the operator was refused in section 4; the gateway records after it answers.
+recorded() { python3 -c "
+import json,sys
+actor,action,detail = sys.argv[1:]
+print(any((e['actor'],e['action'],e['detail']) == (actor,action,detail) for e in json.load(sys.stdin)))" "$@" <<<"$body" 2>/dev/null; }
+deadline=$((SECONDS + 15))
+while req GET "$ledger/retrieve?limit=200" '' "$(bearer "$admin")"
+      [[ "$(recorded "$admin_id" 'POST /it-asset-registry/v1/initiate' status=201)" != True ]] && ((SECONDS < deadline)); do sleep 1; done
+check_status 'the administrator reads the ledger' 200
+check_equal 'what the administrator did is on it' True "$(recorded "$admin_id" 'POST /it-asset-registry/v1/initiate' status=201)"
+check_equal 'and what the operator was refused' True "$(recorded "$operator_id" 'POST /party-authentication/v1/initiate' status=403)"
+req GET "$ledger/integrity-check/evaluate" '' "$(bearer "$admin")"
+check_equal 'the chain is valid' True "$(json "['valid']" <<<"$body")"
+plan="SEC$(date +%s%3N)"
+req POST "$billing/plan/initiate" "{\"code\":\"$plan\",\"name\":\"No audit\",\"entitlements\":{\"discovery\":1,\"audit\":0,\"sso\":1}}" "$(bearer "$service")"
+check_status 'a plan without the audit feature is drafted' 201
+req PUT "$billing/plan/$(json "['id']" <<<"$body")/control/activate" '' "$(bearer "$service")"
+check_status 'and activated' 204
+req POST "$billing/initiate" "{\"planCode\":\"$plan\"}" "$(bearer "$service")" "$tenant"
+check_status 'the organisation subscribes to it' 201
+req PUT "$billing/$(json "['id']" <<<"$body")/control/activate" '' "$(bearer "$service")" "$tenant"
+check_status 'and the subscription is active' 204
+sleep 2   # let a cached "no subscription" answer expire
+req GET "$gated/compliance-audit-ledger/v1/retrieve" '' "$(bearer "$admin")"
+check_refused 'the gateway that enforces plans refuses the ledger: billing answered it' ERR-GTW-00403
+req GET "$gated/it-asset-registry/v1/retrieve" '' "$(bearer "$admin")"
+check_status 'and lets through what no plan limits' 200
+
+echo '== 13. The rate limit (docker-compose.secured.yml sets a burst of 5)'
 limited=$(seq 60 | xargs -P 30 -I{} curl -s --max-time 20 -o /dev/null -w '%{http_code}\n' -H "$(bearer "$admin")" "$assets/retrieve" | grep -c '^429$')
 check_equal 'thirty calls at a time are limited' yes "$( ((limited > 0)) && echo yes || echo no)"
 

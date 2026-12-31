@@ -295,7 +295,7 @@ jobs:
         timeout-minutes: 3
         run: thinklab-platform/scripts/e2e/audit-drops.py || true
 
-      # Last, because it recreates fourteen services with the token security on and leaves them so. The secrets live only in this run.
+      # Last, because it recreates sixteen services with the token security on and leaves them so. The secrets live only in this run.
       - name: Turn the token security on (docker-compose.secured.yml)
         timeout-minutes: 6
         working-directory: thinklab-platform
@@ -308,9 +308,10 @@ jobs:
           done
           timeout -k 10 330 docker compose -f docker-compose.yml -f docker-compose.secured.yml up -d --no-deps --no-build --force-recreate --wait --wait-timeout 300 \
             party-authentication hash-token-registry party-reference-data-directory ci-type-catalog it-asset-registry it-operation-window identity-federation \
-            it-incident-management it-topology-graph it-backup-registry it-knowledge-base compliance-audit-ledger platform-mcp gateway
+            it-incident-management it-topology-graph it-backup-registry it-knowledge-base compliance-audit-ledger subscription-billing \
+            platform-mcp gateway gateway-plans
 
-      - name: Secured smoke (real tokens, who administers users and identity providers, refresh reuse, revocation, change freeze override, calls between services, what a requester reaches, rate limit)
+      - name: Secured smoke (real tokens, who administers users and identity providers, refresh reuse, revocation, change freeze override, calls between services, what a requester reaches, what the gateway records and which plan it enforces, rate limit)
         timeout-minutes: 5
         run: thinklab-platform/scripts/e2e/secured-smoke.sh
 
