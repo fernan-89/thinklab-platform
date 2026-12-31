@@ -5,7 +5,7 @@ name: e2e
 # service's Postman suite, the event/GMUD/discovery smokes and the gateway smoke.
 on:
   push:
-    branches: [master]
+    branches: [master, rehearsal/mcp]
   pull_request:
   workflow_dispatch:
   # Nightly, so a change merged in any service repository is caught here within a day.
@@ -43,7 +43,15 @@ jobs:
           source thinklab-platform/scripts/stack/services.sh
           for entry in "${THINKLAB_SERVICES[@]}"; do
             repo="${entry%%|*}"
-            git clone --quiet --depth 1 "https://github.com/${{ github.repository_owner }}/$repo.git" "$repo"
+            case "$repo" in
+              micronaut-party-authentication-service) ref=feat/access-key ;;
+              micronaut-it-topology-graph-service) ref=feat/node-by-external-id ;;
+              micronaut-platform-gateway-service) ref=feat/platform-mcp ;;
+              micronaut-platform-mcp-service) ref=feat/every-query-on-the-ledger ;;
+              thinklab-web) ref=feat/access-keys ;;
+              *) ref=master ;;
+            esac
+            git clone --quiet --depth 1 --branch "$ref" "https://github.com/${{ github.repository_owner }}/$repo.git" "$repo"
             echo "$repo $(git -C "$repo" rev-parse --short HEAD)"
           done
 
