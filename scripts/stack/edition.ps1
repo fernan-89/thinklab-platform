@@ -21,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..\..')
 
 $homelab = @('mongo', 'nats', 'hash-token-registry', 'party-reference-data-directory', 'party-authentication', 'it-asset-registry', 'it-discovery', 'it-health-monitoring',
-             'it-capacity-registry', 'it-incident-management', 'it-alerting', 'it-install-kit', 'gateway')
+             'it-capacity-registry', 'it-incident-management', 'it-alerting', 'it-install-kit', 'platform-mcp', 'gateway')
 $team = $homelab + @('site-reference-data-directory', 'it-operation-window', 'it-hardware-maintenance', 'workflow-approval', 'it-change-management', 'it-service-request',
                      'it-problem-management', 'it-knowledge-base', 'it-topology-graph', 'ci-type-catalog', 'notification-dispatch', 'it-backup-registry', 'it-patch-registry',
                      'it-dr-registry', 'it-vendor-registry', 'it-license-registry')
@@ -36,10 +36,13 @@ if (-not $env:THINKLAB_JAVA_OPTS) { $env:THINKLAB_JAVA_OPTS = "$heap -Xss512k -X
 if (-not $env:THINKLAB_GATEWAY_JAVA_OPTS) { $env:THINKLAB_GATEWAY_JAVA_OPTS = '-Xmx256m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1' }
 $budget = if ($env:THINKLAB_FOOTPRINT_BUDGET_MIB) { [double]$env:THINKLAB_FOOTPRINT_BUDGET_MIB } else { [double]$budgetDefault }
 
-# No route to a registry of promises that this edition does not start (see edition.sh). A space, because an empty value would remove the variable.
-foreach ($registry in 'it-backup-registry', 'it-dr-registry', 'it-patch-registry', 'it-capacity-registry', 'it-cloud-inventory', 'it-vendor-registry', 'it-license-registry', 'it-procurement') {
+# No route to a registry that this edition does not start and that the screen of what is broken or the MCP server reads (see edition.sh). A space, because an empty value would remove the variable.
+foreach ($registry in 'it-backup-registry', 'it-dr-registry', 'it-patch-registry', 'it-capacity-registry', 'it-cloud-inventory', 'it-vendor-registry', 'it-license-registry', 'it-procurement',
+                      'it-topology-graph', 'it-problem-management', 'it-knowledge-base', 'it-ipam') {
     if ($services -notcontains $registry) { Set-Item "env:GATEWAY_$($registry.ToUpper().Replace('-', '_'))_URL" ' ' }
 }
+# The questions of an AI assistant are recorded on the ledger only where there is one.
+if ($services -notcontains 'compliance-audit-ledger') { $env:MCP_AUDIT_ENABLED = 'false' }
 
 switch ($Command) {
     'up' { docker compose run --rm --no-deps tools; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; docker compose up -d --no-build @services; exit $LASTEXITCODE }   # tools fills the volume the healthchecks run from (one-shot, not in the lists: footprint counts running containers)

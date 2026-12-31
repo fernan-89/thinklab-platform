@@ -48,7 +48,7 @@ jobs:
       # The gateway answers 404 for a registry that the edition leaves out, and the web app hides it. With no edition every route is there.
       - name: The gateway of an edition has routes only to the registries that the edition starts, on both shells
         run: |
-          registries="it-backup-registry it-dr-registry it-patch-registry it-capacity-registry it-cloud-inventory it-vendor-registry it-license-registry it-procurement"
+          registries="it-backup-registry it-dr-registry it-patch-registry it-capacity-registry it-cloud-inventory it-vendor-registry it-license-registry it-procurement it-topology-graph it-problem-management it-knowledge-base it-ipam"
           check() { # NAME EXPECTED CONFIG
             local actual; actual=$(python3 -c '
           import sys, yaml

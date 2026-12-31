@@ -3,11 +3,13 @@
 #   export THINKLAB_BOOTSTRAP_SECRET=<a long value for this run>  THINKLAB_CLIENT_SECRET=<another one>
 #   docker compose -f docker-compose.yml -f docker-compose.secured.yml up -d --no-deps --force-recreate \
 #       party-authentication hash-token-registry party-reference-data-directory ci-type-catalog it-asset-registry it-operation-window \
-#       identity-federation it-incident-management gateway
+#       identity-federation it-incident-management it-topology-graph it-backup-registry it-knowledge-base compliance-audit-ledger \
+#       platform-mcp gateway
 #   scripts/e2e/secured-smoke.sh   # reads THINKLAB_BOOTSTRAP_SECRET
+#   node scripts/e2e/mcp-smoke.mjs # the same
 #
 # Run the same `up` without the second file to put them back. Both secrets are required (compose stops if one is missing); party-authentication signs
-# with an ephemeral key unless THINKLAB_JWT_PRIVATE_KEY is also set. Only these nine services are listed: with the rest of the stack unsecured, the
+# with an ephemeral key unless THINKLAB_JWT_PRIVATE_KEY is also set. Only these fourteen services are listed: with the rest of the stack unsecured, the
 # smoke still proves tokens, refresh rotation, revocation, who administers users and identity providers, the forged-tenant check, the calls between services, what a requester reaches and the rate limit (a burst of 5) end to end.
 services:
   party-authentication:
@@ -43,6 +45,30 @@ services:
     environment:
       THINKLAB_SECURITY_ENABLED: "true"
       THINKLAB_CLIENT_SECRET: ${THINKLAB_CLIENT_SECRET:?set THINKLAB_CLIENT_SECRET}
+  # The MCP smoke creates things in these. A service left open has no token for the hash token registry, which then gives it no id.
+  it-topology-graph:
+    environment:
+      THINKLAB_SECURITY_ENABLED: "true"
+      THINKLAB_CLIENT_SECRET: ${THINKLAB_CLIENT_SECRET:?set THINKLAB_CLIENT_SECRET}
+  it-backup-registry:
+    environment:
+      THINKLAB_SECURITY_ENABLED: "true"
+      THINKLAB_CLIENT_SECRET: ${THINKLAB_CLIENT_SECRET:?set THINKLAB_CLIENT_SECRET}
+  it-knowledge-base:
+    environment:
+      THINKLAB_SECURITY_ENABLED: "true"
+      THINKLAB_CLIENT_SECRET: ${THINKLAB_CLIENT_SECRET:?set THINKLAB_CLIENT_SECRET}
+  compliance-audit-ledger:
+    environment:
+      THINKLAB_SECURITY_ENABLED: "true"
+      THINKLAB_CLIENT_SECRET: ${THINKLAB_CLIENT_SECRET:?set THINKLAB_CLIENT_SECRET}
+  # It works only with the security on.
+  platform-mcp:
+    environment:
+      THINKLAB_SECURITY_ENABLED: "true"
+      THINKLAB_CLIENT_SECRET: ${THINKLAB_CLIENT_SECRET:?set THINKLAB_CLIENT_SECRET}
+      # A cancelled key is refused at the next question: the smoke does not have to wait.
+      MCP_ACCESS_RECHECK_AFTER: 0s
   gateway:
     environment:
       THINKLAB_SECURITY_ENABLED: "true"

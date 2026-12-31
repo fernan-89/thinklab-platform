@@ -8,13 +8,13 @@
 #   scripts/stack/edition.sh <edition> services                    # the services of the set, one per line (the CI checks that each is defined in docker-compose.yml)
 #
 # Each edition contains the one before it:
-#   homelab     sign-in, assets, discovery, health checks, capacity, incidents and alerting, the Quick Install kits, behind the gateway.
+#   homelab     sign-in, assets, discovery, health checks, capacity, incidents and alerting, the Quick Install kits and the MCP server for AI assistants, behind the gateway.
 #   team        + sites, maintenance windows and hardware maintenance, change management with its approvals, the service desk (requests, problems,
 #               knowledge base), the topology graph and the type catalog, notifications, and the backup, patch, DR, vendor and licence registries.
 #   enterprise  everything the compose file starts: also the audit ledger and its anchor store, plans and subscriptions, consumables, single sign-on,
 #               the Jira and ServiceNow connector, IPAM and cloud costs.
-# The gateway of an edition has no route to a registry of promises that the edition does not start: it answers 404, so the screen of what is broken leaves
-# that registry out instead of saying that it does not answer. Any other service that is not started answers 502; nothing else depends on it. Environment:
+# The gateway of an edition has no route to a registry that the edition does not start and that the screen of what is broken or the MCP server reads: it answers
+# 404, so they leave that registry out instead of saying that it does not answer. Any other service that is not started answers 502; nothing else depends on it. Environment:
 #   THINKLAB_JAVA_OPTS               the JVM options of every service (default below: a 160 MiB heap for homelab, 192 MiB for team, the compose default of 256 MiB for enterprise)
 #   THINKLAB_GATEWAY_JAVA_OPTS       the same for the gateway, which is not capped outside these editions (default below: 256 MiB)
 #   THINKLAB_FOOTPRINT_BUDGET_MIB    what `footprint` allows in total (default per edition: 2816, 7168 and 10240 MiB, about a fifth above what was measured idle: 2.3, 5.7 and 8.4 GiB)
@@ -25,7 +25,7 @@ cd "$(dirname "$0")/../.."
 edition="${1:-}"; command="${2:-}"
 
 homelab=(mongo nats hash-token-registry party-reference-data-directory party-authentication it-asset-registry it-discovery it-health-monitoring
-         it-capacity-registry it-incident-management it-alerting it-install-kit gateway)
+         it-capacity-registry it-incident-management it-alerting it-install-kit platform-mcp gateway)
 team=("${homelab[@]}" site-reference-data-directory it-operation-window it-hardware-maintenance workflow-approval it-change-management it-service-request
       it-problem-management it-knowledge-base it-topology-graph ci-type-catalog notification-dispatch it-backup-registry it-patch-registry it-dr-registry
       it-vendor-registry it-license-registry)
@@ -42,9 +42,11 @@ export THINKLAB_GATEWAY_JAVA_OPTS="${THINKLAB_GATEWAY_JAVA_OPTS:--Xmx256m -Xss51
 budget="${THINKLAB_FOOTPRINT_BUDGET_MIB:-$budget_default}"
 
 # A blank address is no route (RouteTable of the gateway). It is a space and not nothing, which compose would replace with the address of the full stack.
-for registry in it-backup-registry it-dr-registry it-patch-registry it-capacity-registry it-cloud-inventory it-vendor-registry it-license-registry it-procurement; do
+for registry in it-backup-registry it-dr-registry it-patch-registry it-capacity-registry it-cloud-inventory it-vendor-registry it-license-registry it-procurement \
+                it-topology-graph it-problem-management it-knowledge-base it-ipam; do
   [[ " ${services[*]} " == *" $registry "* ]] || export "GATEWAY_$(tr 'a-z-' 'A-Z_' <<<"$registry")_URL= "
 done
+[[ " ${services[*]} " == *" compliance-audit-ledger "* ]] || export MCP_AUDIT_ENABLED=false
 
 case "$command" in
   up) docker compose run --rm --no-deps tools && docker compose up -d --no-build "${services[@]}" ;;   # tools fills the volume the healthchecks run from (one-shot, not in the lists: footprint counts running containers)

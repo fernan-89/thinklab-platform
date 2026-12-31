@@ -37,6 +37,7 @@ THINKLAB_SERVICES=(
   "micronaut-it-cloud-inventory-service|it-cloud-inventory|8113"
   "micronaut-it-procurement-service|it-procurement|8114"
   "micronaut-it-install-kit-service|it-install-kit|8115"
+  "micronaut-platform-mcp-service|platform-mcp|8116"
   "micronaut-ci-type-catalog-service|ci-type-catalog|8093"
 )
 PLATFORM_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

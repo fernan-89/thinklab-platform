@@ -457,6 +457,24 @@ services:
       <<: *service-env
       MONGODB_URI: mongodb://mongo:27017/thinklab_it_vendor_registry_db?replicaSet=thinklab-rs0
 
+  # The MCP server: an AI assistant asks the registries, for reading only, with the access key of a person (ADR-001 of that service). It keeps nothing (no
+  # database), reads the registries through the gateway and answers nobody while the token security is off, so in the plain stack it only says that (503):
+  # docker-compose.secured.yml turns it on. In every edition.
+  platform-mcp:
+    <<: *service
+    build: ../micronaut-platform-mcp-service
+    image: thinklab/platform-mcp:local
+    ports: ["127.0.0.1:8116:8080"]
+    depends_on:
+      party-authentication: { condition: service_healthy }
+    environment:
+      <<: *service-env
+      MCP_GATEWAY_URL: http://gateway:8080
+      MCP_PARTY_AUTHENTICATION_URL: http://party-authentication:8080
+      # Every question is recorded on the ledger, in the edition that has one (edition.sh turns it off in the others: there it is only in the log).
+      MCP_AUDIT_ENABLED: ${MCP_AUDIT_ENABLED:-true}
+      MCP_AUDIT_LEDGER_URL: http://compliance-audit-ledger:8080
+
   # Journey 17, the Quick Install module: install kits (system, language, machine class), what happened when a kit ran, and the definition of the install
   # stick built from the active kits. No machine, no secret (ADR-030 of that service); it calls only the hash service for ids. Staff only. In every edition.
   it-install-kit:
@@ -605,7 +623,7 @@ services:
       GATEWAY_WORKFLOW_APPROVAL_URL: http://workflow-approval:8080
       GATEWAY_IT_CHANGE_MANAGEMENT_URL: http://it-change-management:8080
       GATEWAY_IT_DISCOVERY_URL: http://it-discovery:8080
-      GATEWAY_IT_TOPOLOGY_GRAPH_URL: http://it-topology-graph:8080
+      GATEWAY_IT_TOPOLOGY_GRAPH_URL: ${GATEWAY_IT_TOPOLOGY_GRAPH_URL:-http://it-topology-graph:8080}
       GATEWAY_CI_TYPE_CATALOG_URL: http://ci-type-catalog:8080
       GATEWAY_COMPLIANCE_AUDIT_LEDGER_URL: http://compliance-audit-ledger:8080
       GATEWAY_SUBSCRIPTION_BILLING_URL: http://subscription-billing:8080
@@ -613,8 +631,8 @@ services:
       GATEWAY_IDENTITY_FEDERATION_URL: http://identity-federation:8080
       GATEWAY_IT_INCIDENT_MANAGEMENT_URL: http://it-incident-management:8080
       GATEWAY_IT_SERVICE_REQUEST_URL: http://it-service-request:8080
-      GATEWAY_IT_PROBLEM_MANAGEMENT_URL: http://it-problem-management:8080
-      GATEWAY_IT_KNOWLEDGE_BASE_URL: http://it-knowledge-base:8080
+      GATEWAY_IT_PROBLEM_MANAGEMENT_URL: ${GATEWAY_IT_PROBLEM_MANAGEMENT_URL:-http://it-problem-management:8080}
+      GATEWAY_IT_KNOWLEDGE_BASE_URL: ${GATEWAY_IT_KNOWLEDGE_BASE_URL:-http://it-knowledge-base:8080}
       GATEWAY_IT_EXTERNAL_TICKETING_URL: http://it-external-ticketing:8080
       GATEWAY_IT_HEALTH_MONITORING_URL: http://it-health-monitoring:8080
       GATEWAY_IT_ALERTING_URL: http://it-alerting:8080
@@ -623,12 +641,13 @@ services:
       GATEWAY_IT_CAPACITY_REGISTRY_URL: ${GATEWAY_IT_CAPACITY_REGISTRY_URL:-http://it-capacity-registry:8080}
       GATEWAY_IT_VENDOR_REGISTRY_URL: ${GATEWAY_IT_VENDOR_REGISTRY_URL:-http://it-vendor-registry:8080}
       GATEWAY_IT_LICENSE_REGISTRY_URL: ${GATEWAY_IT_LICENSE_REGISTRY_URL:-http://it-license-registry:8080}
-      GATEWAY_IT_IPAM_URL: http://it-ipam:8080
+      GATEWAY_IT_IPAM_URL: ${GATEWAY_IT_IPAM_URL:-http://it-ipam:8080}
       GATEWAY_IT_CLOUD_COST_URL: http://it-cloud-cost:8080
       GATEWAY_IT_DR_REGISTRY_URL: ${GATEWAY_IT_DR_REGISTRY_URL:-http://it-dr-registry:8080}
       GATEWAY_IT_CLOUD_INVENTORY_URL: ${GATEWAY_IT_CLOUD_INVENTORY_URL:-http://it-cloud-inventory:8080}
       GATEWAY_IT_PROCUREMENT_URL: ${GATEWAY_IT_PROCUREMENT_URL:-http://it-procurement:8080}
       GATEWAY_IT_INSTALL_KIT_URL: http://it-install-kit:8080
+      GATEWAY_PLATFORM_MCP_URL: http://platform-mcp:8080
       # Plain-http compose stack: the refresh cookie cannot be Secure here (set true behind https). Path is as the browser sees it.
       GATEWAY_SESSION_COOKIE_SECURE: "false"
       GATEWAY_AUDIT_LEDGER_URL: http://compliance-audit-ledger:8080

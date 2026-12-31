@@ -43,14 +43,15 @@ own repository (`micronaut-<domain>-service`); this repository ties them togethe
 | it-cloud-inventory | 8113 | `micronaut-it-cloud-inventory-service` |
 | it-procurement | 8114 | `micronaut-it-procurement-service` |
 | it-install-kit | 8115 | `micronaut-it-install-kit-service` |
+| platform-mcp | 8116 | `micronaut-platform-mcp-service` |
 | it-dr-registry | 8112 | `micronaut-it-dr-registry-service` |
 
 Infrastructure: MongoDB 8.0 as a single-node replica set (multi-document transactions, which the
 transactional outbox needs) and NATS JetStream (the event backbone: party-authentication publishes
 `user.initiated`, which notification-dispatch consumes; it-hardware-maintenance publishes repair
 started/completed, which it-asset-registry consumes to move the Asset in and out of MAINTENANCE). Every
-service except the gateway has its own database; the gateway is a stateless proxy in front of the
-other APIs.
+service except the gateway and the MCP server has its own database; the gateway is a stateless proxy in front of the
+other APIs, and the MCP server lets an AI assistant read them.
 
 **Who reaches the ports.** Only the web app (3000) and the gateway (8088) are open to other machines. Every other port in the table, MongoDB (27017) and NATS (4222) included, is published on `127.0.0.1`: the scripts, the smokes, Postman and the browser reach them on the machine that runs the stack, and nothing else on the network does. The database has no password and the services trust the request headers while the token security is off (the default), so they stay inside the machine. From another one, use the gateway, or an SSH tunnel for a single port (`ssh -L 8104:127.0.0.1:8104 user@host`). `scripts/stack/check-compose-ports.py` fails the CI if another port is opened. The gateway itself asks for a token only with `THINKLAB_SECURITY_ENABLED=true`.
 
@@ -101,7 +102,7 @@ For Kubernetes (no manifests live here): `livenessProbe` is `GET /health/livenes
 ### Editions and their memory
 
 `scripts/stack/edition.sh <homelab|team|enterprise> up|down|footprint|services` (`edition.ps1`) starts only the services of an edition, each containing the one before it
-(`homelab.sh` and `homelab.ps1` are `edition homelab`); the images must already be built. A route of a service that is not started answers 502, or 404 for a registry of promises, which the web app then leaves out of what is broken.
+(`homelab.sh` and `homelab.ps1` are `edition homelab`); the images must already be built. A route of a service that is not started answers 502, or 404 for a registry that the screen of what is broken or the MCP server reads, which they then leave out.
 
 | Edition | Services | Heap per service | Measured idle | Budget `footprint` allows |
 |---|---|---|---|---|
@@ -194,7 +195,8 @@ With the stack up (either way):
 | `scripts/e2e/problem-smoke.sh` | problem management through the gateway (problem ADR-030..033): a problem linked to a real incident and found from the problem side, the lifecycle with a known error that needs both a root cause and a workaround, reopen clearing the resolution, staff only (a REQUESTER gets 403), a race between two people, every mutation (the refused ones too) recorded on the ledger |
 | `scripts/e2e/service-request-smoke.sh` | the service catalog and requests through the gateway (service-request ADR-030..034): the catalog lifecycle and unique code, a request with no approval run to CLOSED with SLA judged when read, a request whose approval is a two-stage chain on workflow-approval (released by the last stage, ended by a rejection, withdrawn when cancelled), a REQUESTER sees only their own requests and no internal notes and cannot do staff actions (403), a race between two people, every mutation (the refused ones too) recorded on the ledger |
 | `scripts/e2e/gateway-smoke.sh` | the gateway routes to each upstream API |
-| `scripts/e2e/secured-smoke.sh` | the platform with the token security on: real service and user tokens, the calls between services, what a requester reaches, tenant and role taken from the token and never from a header, only an administrator (or a service) administers users and only an administrator manages identity providers and links, refresh reuse as theft, forced logout, change freeze override, rate limit. Recreate nine services with `docker-compose.secured.yml` first (the header of that file has the commands); the e2e workflow runs it last. |
+| `scripts/e2e/secured-smoke.sh` | the platform with the token security on: real service and user tokens, the calls between services, what a requester reaches, tenant and role taken from the token and never from a header, only an administrator (or a service) administers users and only an administrator manages identity providers and links, refresh reuse as theft, forced logout, change freeze override, rate limit. Recreate fourteen services with `docker-compose.secured.yml` first (the header of that file has the commands); the e2e workflow runs it near the end. |
+| `scripts/e2e/mcp-smoke.mjs` | the MCP server with the token security on, as an AI assistant talks to it: a person creates an access key and the assistant asks with it what is broken, searches, gets the summary of an asset and what its failure affects, every question is on the ledger without what was typed, each key sees only its own organisation, no key, a wrong one, a cancelled one and the one of a suspended person are refused, a key opens nothing else, its token cannot write, a requester and a viewer have none, and the real Claude Code connects (`claude` on the `PATH`; the e2e workflow installs it). After `secured-smoke.sh`, on the same services. |
 
 The smokes exist in bash only (`docs/ACTION-PLAN.md`, item 1.4) and run on Linux in the e2e workflow; on Windows they need a bash, such as the one of WSL.
 The bash runners need `newman` on the `PATH` (`npm install -g newman`) and Node 20 or newer. Reports (JUnit XML and the
